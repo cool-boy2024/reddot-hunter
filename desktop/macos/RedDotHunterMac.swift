@@ -1,6 +1,7 @@
 import Cocoa
 import WebKit
 import CoreGraphics
+import ApplicationServices
 import ScreenCaptureKit
 import UniformTypeIdentifiers
 
@@ -468,8 +469,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 { // ESC
                 self?.abortHunt()
+                return
+            }
+            // Global Cmd+Shift+K hotkey from ANY app (WeChat, Bilibili Desktop, DingTalk, Feishu...)
+            let mods = event.modifierFlags.intersection([.command, .shift, .option, .control])
+            if event.keyCode == 40 && mods == [.command, .shift] {
+                DispatchQueue.main.async {
+                    self?.startMultiRoundScreenHunt()
+                }
             }
         }
+    }
+
+    private func ensureDesktopPermissions() -> Bool {
+        let hasScreen = CGPreflightScreenCaptureAccess()
+        let hasAx = AXIsProcessTrusted()
+        if hasScreen && hasAx { return true }
+
+        if !hasScreen {
+            _ = CGRequestScreenCaptureAccess()
+        }
+        if !hasAx {
+            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(opts)
+        }
+
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "需要开启 macOS 桌面权限才能自动识别并点击红点"
+        alert.informativeText = """
+        请在「系统设置 → 隐私与安全性」中勾选 RedDotHunter：
+        • 屏幕录制：\(hasScreen ? "已开启 ✓" : "未开启（用于识别微信/B站/钉钉上的小红点）")
+        • 辅助功能：\(hasAx ? "已开启 ✓" : "未开启（用于自动点击已读与滚轮追击）")
+
+        勾选后重新点一次即可真实清屏！你也可以先点菜单里的「无接触演练模式」立刻体验破屏动画和音效。
+        """
+        alert.addButton(withTitle: "打开系统设置")
+        alert.addButton(withTitle: "先跑无接触演练模式")
+        alert.addButton(withTitle: "稍后")
+        let resp = alert.runModal()
+        if resp == .alertFirstButtonReturn {
+            let urlStr = !hasScreen
+                ? "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+                : "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+            if let u = URL(string: urlStr) { NSWorkspace.shared.open(u) }
+        } else if resp == .alertSecondButtonReturn {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                self?.startDryRunDemo()
+            }
+        }
+        return false
     }
 
     @objc private func selectCharacter(_ sender: NSMenuItem) {
@@ -560,6 +609,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     /// Phase 0: Clear visible dots -> Phase 1: Scroll UP until top/empty -> Phase 2: Scroll DOWN until bottom/zero!
     @objc private func startMultiRoundScreenHunt() {
         if isHunting { return }
+        if !ensureDesktopPermissions() { return }
         dryRunMode = false
         isHunting = true
         huntCancelled = false
