@@ -146,6 +146,12 @@
         return true;
       }
 
+      if (msg.type === 'RDH_PREVIEW_SOUNDBOARD' && msg.clipId) {
+        engine.playSoundboardClip(msg.clipId);
+        sendResponse({ ok: true });
+        return true;
+      }
+
       if (msg.type === 'RDH_ABORT') {
         engine.abort();
         sendResponse({ ok: true });

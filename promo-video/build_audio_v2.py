@@ -27,6 +27,7 @@ VO_DIR = AUDIO_DIR / "vo_v2"
 SFX_DIR = AUDIO_DIR / "sfx"
 BGM_PATH = AUDIO_DIR / "bgm" / "cat-walk.mp3"
 VOICES_DIR = ROOT_DIR / "assets" / "voices"
+MEME_LIB_DIR = ROOT_DIR / "assets" / "meme-library"
 VO_DIR.mkdir(parents=True, exist_ok=True)
 
 EDGE_TTS = "/Users/a1111/.sound-skills/venv/bin/edge-tts"
@@ -69,7 +70,7 @@ SCENES_SPEC = [
             }
         ],
         "cameos": [
-            {"file": "hakimi_hiss.mp3", "at": "after_vo", "offset": 0.04, "gainDb": -1.0}
+            {"file": "cat_hiss.mp3", "dir": "meme", "at": "after_vo", "offset": 0.02, "dur": 0.95, "gainDb": -0.5}
         ]
     },
     {
@@ -78,7 +79,7 @@ SCENES_SPEC = [
         "title": "全平台锁敌 · 上下双向滚动清零",
         "accent": "#f59e0b",
         "padBefore": 0.22,
-        "padAfter": 0.70,
+        "padAfter": 0.72,
         "phrases": [
             {
                 "tts": "红点终结者，不管网页还是桌面软件，只要敢冒红点，本哈基米直接空降锁敌！",
@@ -97,15 +98,18 @@ SCENES_SPEC = [
                 "pauseAfter": 0.08
             }
         ],
-        "cameos": []
+        "cameos": [
+            {"file": "hakimi_orig.mp3", "dir": "meme", "at": "after_vo", "offset": 0.02, "dur": 0.45, "gainDb": -1.0},
+            {"file": "mario_coin.mp3", "dir": "meme", "at": "after_vo", "offset": 0.36, "dur": 0.45, "gainDb": -3.5}
+        ]
     },
     {
         "id": 3,
         "slug": "roster_voice",
-        "title": "五大热梗战队 · 内置鬼畜配音包",
+        "title": "五大热梗战队 · 35条全网真原声语音盒",
         "accent": "#facc15",
         "padBefore": 0.22,
-        "padAfter": 0.85,
+        "padAfter": 1.65,
         "phrases": [
             {
                 "tts": "干活哪能光靠我一只猫？乌萨奇扛着讨伐棒，多肉掏枪物理超度，卡皮巴拉顶着橘子佛系净化，还有显眼包奶龙！",
@@ -113,20 +117,21 @@ SCENES_SPEC = [
                 "highlight": "五大热梗战队",
                 "rate": "+18%",
                 "pitch": "+9Hz",
-                "pauseAfter": 0.52  # Breathing gap for Usagi "呀哈!" cameo!
+                "pauseAfter": 0.98  # Clean breathing gap for REAL Usagi "呀哈——!!" cameo!
             },
             {
-                "tts": "全员自带鬼畜配音包和递增击碎音效，还能导入你自己的搞笑音频！",
-                "subtitle": "内置 20 条鬼畜配音包 · 支持导入自定义音频",
-                "highlight": "内置 20 条鬼畜配音包",
+                "tts": "内置三十五条全网真原声鬼畜语音盒，哈基米、曼波、旋转猫、砸铁管随便切，还能一键开启随机大乱斗！",
+                "subtitle": "内置 35 条全网真原声语音盒 · 支持随机大乱斗与导入音频",
+                "highlight": "35 条全网真原声语音盒",
                 "rate": "+18%",
                 "pitch": "+10Hz",
-                "pauseAfter": 0.10
+                "pauseAfter": 0.08
             }
         ],
         "cameos": [
-            {"file": "usagi_yaha_smash.mp3", "at": "after_phrase_0", "offset": 0.03, "gainDb": -1.5},
-            {"file": "doro_blaster.mp3", "at": "after_vo", "offset": 0.04, "gainDb": -2.0}
+            {"file": "usagi_yaha.mp3", "dir": "meme", "at": "after_phrase_0", "offset": 0.03, "dur": 0.95, "gainDb": -1.0},
+            {"file": "oiia_cat.mp3", "dir": "meme", "at": "after_vo", "offset": 0.04, "dur": 0.92, "gainDb": -1.5},
+            {"file": "metal_pipe.mp3", "dir": "meme", "at": "after_vo", "offset": 0.96, "dur": 0.72, "gainDb": -4.5}
         ]
     },
     {
@@ -189,7 +194,7 @@ SCENES_SPEC = [
         "title": "完全开源免费 · 强迫症彻底治愈",
         "accent": "#18a974",
         "padBefore": 0.25,
-        "padAfter": 2.10,  # Generous R1 >= 1.5s clean hero hold + Hakimi victory sign-off + music swell!
+        "padAfter": 2.45,  # Generous R1 >= 1.5s clean hero hold + REAL Hakimi-Mambo victory anthem!
         "phrases": [
             {
                 "tts": "代码已经全部开源免费，评论区直达！强迫症小伙伴快一键三连，领走你的赛博清点猫爹！",
@@ -197,11 +202,11 @@ SCENES_SPEC = [
                 "highlight": "GitHub 开源免费",
                 "rate": "+16%",
                 "pitch": "+9Hz",
-                "pauseAfter": 0.12
+                "pauseAfter": 0.10
             }
         ],
         "cameos": [
-            {"file": "hakimi_pounce.mp3", "at": "after_vo", "offset": 0.06, "gainDb": -1.5}
+            {"file": "hakimi_mambo.mp3", "dir": "meme", "at": "after_vo", "offset": 0.04, "dur": 2.25, "gainDb": -1.8}
         ]
     }
 ]
@@ -332,16 +337,22 @@ def main():
         cursor = scene_end
         scene_dur = scene_end - scene_start
 
-        # Schedule Kichiku neural cameo clips cleanly in musical breathing pockets!
+        # Schedule REAL viral meme cameo clips cleanly in musical breathing pockets!
         for cm in sc.get("cameos", []):
-            c_path = VOICES_DIR / cm["file"]
+            base_dir = MEME_LIB_DIR if cm.get("dir") == "meme" else VOICES_DIR
+            c_path = base_dir / cm["file"]
             if not c_path.exists():
                 continue
             if cm["at"] == "after_phrase_0" and phrases_out:
                 t_c = phrases_out[0]["endSec"] + cm.get("offset", 0.03)
             else:
                 t_c = vo_end + cm.get("offset", 0.04)
-            cameo_events.append({"path": c_path, "start": t_c, "gainDb": cm.get("gainDb", -2.0)})
+            cameo_events.append({
+                "path": c_path,
+                "start": t_c,
+                "dur": cm.get("dur", 1.8),
+                "gainDb": cm.get("gainDb", -2.0)
+            })
 
         # Schedule REAL studio Foley SFX (S1-S5 compliant: real whoosh, impact, clicks, pops, riser -> impact -> sparkle!)
         sid = sc["id"]
@@ -460,8 +471,10 @@ def main():
     for ev in cameo_events:
         cmd_s += ["-i", str(ev["path"])]
         ms = int(round(max(0.0, ev["start"]) * 1000))
+        cdur = ev.get("dur", 1.8)
         fc_s.append(
             f"[{idx}:a]aresample={SR},aformat=channel_layouts=stereo,"
+            f"atrim=0:{cdur:.3f},afade=t=out:st={max(0.05, cdur - 0.10):.3f}:d=0.10,"
             f"adelay={ms}|{ms},volume={ev['gainDb']}dB[s{idx}]"
         )
         lbl_s.append(f"[s{idx}]")

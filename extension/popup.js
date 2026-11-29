@@ -31,6 +31,7 @@ const btnEmoji = document.getElementById('btn-emoji');
 const btnLabel = document.getElementById('btn-label');
 const optTurbo = document.getElementById('opt-turbo');
 const optVoiceMode = document.getElementById('opt-voice-mode');
+const optMemeAttack = document.getElementById('opt-meme-attack');
 const optFab = document.getElementById('opt-fab');
 
 async function getActiveTab() {
@@ -112,6 +113,10 @@ function renderUI() {
 
   optTurbo.checked = state.speed > 1.2;
   optVoiceMode.value = state.voiceMode || 'kichiku';
+  const curAttack = customVoices[state.characterId]?.attack;
+  if (optMemeAttack) {
+    optMemeAttack.value = typeof curAttack === 'string' && curAttack.startsWith('sb:') ? curAttack.slice(3) : '';
+  }
   optFab.checked = !!state.showFab;
 }
 
@@ -184,6 +189,21 @@ optVoiceMode.addEventListener('change', () => {
   state.voiceMode = optVoiceMode.value;
   saveAndPush();
 });
+
+if (optMemeAttack) {
+  optMemeAttack.addEventListener('change', () => {
+    const clipId = optMemeAttack.value;
+    customVoices[state.characterId] = customVoices[state.characterId] || {};
+    if (clipId) {
+      customVoices[state.characterId].attack = `sb:${clipId}`;
+      state.voiceMode = 'kichiku';
+      sendToTab({ type: 'RDH_PREVIEW_SOUNDBOARD', clipId });
+    } else {
+      delete customVoices[state.characterId].attack;
+    }
+    saveAndPush();
+  });
+}
 
 optFab.addEventListener('change', () => {
   state.showFab = optFab.checked;

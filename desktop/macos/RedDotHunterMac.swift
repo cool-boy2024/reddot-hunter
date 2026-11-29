@@ -434,7 +434,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         voiceHeader.isEnabled = false
         menu.addItem(voiceHeader)
 
-        for (mode, label) in [("kichiku", "🔊 鬼畜配音 + 音效"), ("sfx", "✨ 仅程序化音效"), ("mute", "🔇 静音")] {
+        for (mode, label) in [
+            ("kichiku", "🔊 角色真原声 + 音效"),
+            ("chaos_meme", "🎲 全网鬼畜大乱斗 (35 条热梗随机连爆)"),
+            ("sfx", "✨ 仅程序化音效"),
+            ("mute", "🔇 静音")
+        ] {
             let mItem = NSMenuItem(title: label, action: #selector(selectVoiceMode(_:)), keyEquivalent: "")
             mItem.representedObject = mode
             mItem.state = (config.voiceMode == mode) ? .on : .off

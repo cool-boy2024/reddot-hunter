@@ -4,7 +4,7 @@
   "height": 1080,
   "bpm": 129.0,
   "beatSec": 0.46512,
-  "totalDurationSec": 80.233,
+  "totalDurationSec": 85.349,
   "scenes": [
     {
       "id": 1,
@@ -65,11 +65,11 @@
     {
       "id": 3,
       "slug": "roster_voice",
-      "title": "五大热梗战队 · 内置鬼畜配音包",
+      "title": "五大热梗战队 · 35条全网真原声语音盒",
       "accent": "#facc15",
       "startSec": 29.302,
-      "endSec": 43.721,
-      "durationSec": 14.419,
+      "endSec": 48.372,
+      "durationSec": 19.07,
       "slamOffsetSec": 0.4,
       "phrases": [
         {
@@ -82,11 +82,11 @@
         },
         {
           "key": "s03_p01",
-          "subtitle": "内置 20 条鬼畜配音包 · 支持导入自定义音频",
-          "highlight": "内置 20 条鬼畜配音包",
-          "startSec": 38.134,
-          "endSec": 42.872,
-          "durationSec": 4.738
+          "subtitle": "内置 35 条全网真原声语音盒 · 支持随机大乱斗与导入音频",
+          "highlight": "35 条全网真原声语音盒",
+          "startSec": 38.594,
+          "endSec": 46.686,
+          "durationSec": 8.092
         }
       ]
     },
@@ -95,8 +95,8 @@
       "slug": "custom_gif",
       "title": "透明图片 / 动态表情包一键上场",
       "accent": "#fb7299",
-      "startSec": 43.721,
-      "endSec": 55.349,
+      "startSec": 48.372,
+      "endSec": 60.0,
       "durationSec": 11.628,
       "slamOffsetSec": 1.05,
       "phrases": [
@@ -104,16 +104,16 @@
           "key": "s04_p00",
           "subtitle": "拖入任意透明 PNG / 动态 GIF · 立刻化身清点战神",
           "highlight": "透明 PNG / 动态 GIF",
-          "startSec": 43.961,
-          "endSec": 49.825,
+          "startSec": 48.612,
+          "endSec": 54.477,
           "durationSec": 5.865
         },
         {
           "key": "s04_p01",
           "subtitle": "动图原生逐帧播放 · 浏览器与桌面端全同步",
           "highlight": "原生逐帧播放",
-          "startSec": 49.965,
-          "endSec": 54.695,
+          "startSec": 54.617,
+          "endSec": 59.346,
           "durationSec": 4.729
         }
       ]
@@ -123,8 +123,8 @@
       "slug": "cross_platform",
       "title": "全平台通杀 · 桌面多轮滚轮追击",
       "accent": "#38bdf8",
-      "startSec": 55.349,
-      "endSec": 71.163,
+      "startSec": 60.0,
+      "endSec": 75.814,
       "durationSec": 15.814,
       "slamOffsetSec": 0.55,
       "phrases": [
@@ -132,16 +132,16 @@
           "key": "s05_p00",
           "subtitle": "Chrome 扩展 + macOS 原生 + Electron · 全平台通杀",
           "highlight": "全平台通杀",
-          "startSec": 55.569,
-          "endSec": 63.922,
+          "startSec": 60.22,
+          "endSec": 68.573,
           "durationSec": 8.353
         },
         {
           "key": "s05_p01",
           "subtitle": "防误触关闭键 · 多轮上下滚轮清零 · 按 ESC 急停",
           "highlight": "多轮上下滚轮清零",
-          "startSec": 64.062,
-          "endSec": 70.326,
+          "startSec": 68.713,
+          "endSec": 74.977,
           "durationSec": 6.264
         }
       ]
@@ -151,17 +151,17 @@
       "slug": "finale",
       "title": "完全开源免费 · 强迫症彻底治愈",
       "accent": "#18a974",
-      "startSec": 71.163,
-      "endSec": 80.233,
-      "durationSec": 9.07,
+      "startSec": 75.814,
+      "endSec": 85.349,
+      "durationSec": 9.535,
       "slamOffsetSec": 0.04,
       "phrases": [
         {
           "key": "s06_p00",
           "subtitle": "GitHub 开源免费 · 一键三连领走你的清点猫爹！",
           "highlight": "GitHub 开源免费",
-          "startSec": 71.413,
-          "endSec": 78.125,
+          "startSec": 76.064,
+          "endSec": 82.777,
           "durationSec": 6.713
         }
       ]

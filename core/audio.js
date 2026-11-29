@@ -13,13 +13,15 @@
   class SoundEngine {
     constructor() {
       this.enabled = true;
-      this.voiceMode = 'kichiku'; // 'kichiku' (voice + sfx) | 'sfx' (procedural only) | 'mute'
-      this.volume = 0.62;
+      this.voiceMode = 'kichiku'; // 'kichiku' (character voice + sfx) | 'chaos_meme' (35-clip viral shuffle) | 'sfx' (procedural only) | 'mute'
+      this.volume = 0.65;
       this.ctx = null;
       this.noiseBuffer = null;
-      this.customVoices = {}; // { [charId]: { entrance, attack, victory } }
+      this.customVoices = {}; // { [charId]: { entrance, attack, victory } } (dataUrl or "sb:<clipId>")
       this.activeVoiceEl = null;
       this.lastVoiceTs = 0;
+      this._chaosBag = [];
+      this._lastChaosId = null;
     }
 
     ensureContext() {
@@ -50,10 +52,72 @@
     }
 
     setVoiceMode(mode) {
-      if (mode === 'kichiku' || mode === 'sfx' || mode === 'mute') {
+      if (mode === 'kichiku' || mode === 'chaos_meme' || mode === 'sfx' || mode === 'mute') {
         this.voiceMode = mode;
         this.enabled = mode !== 'mute';
-        if (mode !== 'kichiku') this.stopVoice();
+        if (mode !== 'kichiku' && mode !== 'chaos_meme') this.stopVoice();
+      }
+    }
+
+    bindSoundboardClip(charId, slot, clipId) {
+      if (!clipId) {
+        this.setCustomVoice(charId, slot, null);
+        return;
+      }
+      this.setCustomVoice(charId, slot, `sb:${clipId}`);
+    }
+
+    _resolveSourceRef(val) {
+      if (!val || typeof val !== 'string') return null;
+      if (val.startsWith('sb:')) {
+        const id = val.slice(3);
+        const entry = NS.MEME_SOUNDBOARD_MAP && NS.MEME_SOUNDBOARD_MAP[id];
+        return entry ? entry.dataUrl : null;
+      }
+      return val;
+    }
+
+    _pickNextChaosClip(slot) {
+      const list = Array.isArray(NS.MEME_SOUNDBOARD) ? NS.MEME_SOUNDBOARD : [];
+      if (!list.length) return null;
+      if (slot === 'victory') {
+        const victoryIds = ['hakimi_mambo', 'yippee', 'usagi_victory', 'capybara_pullup', 'ciallo', 'happy_cat', 'anime_wow'];
+        const pool = victoryIds.map((id) => NS.MEME_SOUNDBOARD_MAP[id]).filter(Boolean);
+        const chosen = pool.length ? pool[Math.floor(Math.random() * pool.length)] : list[0];
+        return chosen ? chosen.dataUrl : null;
+      }
+      if (this._chaosBag.length === 0) {
+        this._chaosBag = list.map((x) => x.id);
+        for (let i = this._chaosBag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = this._chaosBag[i];
+          this._chaosBag[i] = this._chaosBag[j];
+          this._chaosBag[j] = tmp;
+        }
+        if (this._chaosBag.length > 1 && this._chaosBag[this._chaosBag.length - 1] === this._lastChaosId) {
+          const first = this._chaosBag.shift();
+          this._chaosBag.push(first);
+        }
+      }
+      const nextId = this._chaosBag.pop();
+      this._lastChaosId = nextId;
+      const entry = NS.MEME_SOUNDBOARD_MAP && NS.MEME_SOUNDBOARD_MAP[nextId];
+      return entry ? entry.dataUrl : null;
+    }
+
+    playSoundboardClip(clipId) {
+      const entry = NS.MEME_SOUNDBOARD_MAP && NS.MEME_SOUNDBOARD_MAP[clipId];
+      if (!entry || !entry.dataUrl) return false;
+      this.stopVoice();
+      try {
+        const audio = new Audio(entry.dataUrl);
+        audio.volume = Math.min(1, this.volume * 1.18);
+        this.activeVoiceEl = audio;
+        this.lastVoiceTs = performance.now();
+        audio.play().catch(() => {});
+        return true;
+      } catch (_) {
+        return false;
       }
     }
 
@@ -86,15 +150,18 @@
     }
 
     _resolveVoiceClip(charId, slot) {
+      if (this.voiceMode === 'chaos_meme') {
+        return this._pickNextChaosClip(slot);
+      }
       const charCustom = this.customVoices[charId];
       if (charCustom) {
-        if (charCustom[slot]) return charCustom[slot];
-        if (slot !== 'victory' && charCustom.attack) return charCustom.attack;
+        if (charCustom[slot]) return this._resolveSourceRef(charCustom[slot]);
+        if (slot !== 'victory' && charCustom.attack) return this._resolveSourceRef(charCustom.attack);
       }
       const globalCustom = this.customVoices._global;
       if (globalCustom) {
-        if (globalCustom[slot]) return globalCustom[slot];
-        if (slot !== 'victory' && globalCustom.attack) return globalCustom.attack;
+        if (globalCustom[slot]) return this._resolveSourceRef(globalCustom[slot]);
+        if (slot !== 'victory' && globalCustom.attack) return this._resolveSourceRef(globalCustom.attack);
       }
       const builtin = NS.BUILTIN_VOICE_PACKS && NS.BUILTIN_VOICE_PACKS[charId];
       if (builtin) {
@@ -110,10 +177,10 @@
     }
 
     playVoiceClip(charId, slot, force = false) {
-      if (!this.enabled || this.voiceMode !== 'kichiku') return false;
+      if (!this.enabled || (this.voiceMode !== 'kichiku' && this.voiceMode !== 'chaos_meme')) return false;
       const now = performance.now();
       // Prevent muddy overlapping chatter during rapid combos unless forced (e.g. victory / preview)
-      if (!force && now - this.lastVoiceTs < 560) return false;
+      if (!force && now - this.lastVoiceTs < 480) return false;
 
       const src = this._resolveVoiceClip(charId, slot);
       if (!src) return false;
@@ -133,10 +200,11 @@
 
     previewVoice(charId, slot = 'victory') {
       const prevMode = this.voiceMode;
-      if (this.voiceMode === 'mute') this.voiceMode = 'kichiku';
+      if (this.voiceMode === 'mute' || this.voiceMode === 'sfx') this.voiceMode = 'kichiku';
       this.enabled = true;
       this.playVoiceClip(charId, slot, true);
-      if (prevMode === 'mute') this.voiceMode = prevMode;
+      this.voiceMode = prevMode;
+      this.enabled = prevMode !== 'mute';
     }
 
     playEntrance(charId) {

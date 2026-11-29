@@ -32,6 +32,7 @@
       this.speed = options.speed || 1.0; // 1.0 normal, 1.65 turbo
       this.clearMode = options.clearMode || 'real'; // 'real' (click + clear) | 'visual' (hide badge only)
       this.sound = new NS.SoundEngine();
+      if (options.voiceMode) this.sound.setVoiceMode(options.voiceMode);
       if (options.soundEnabled === false) this.sound.setEnabled(false);
       this.vfx = new NS.VFXEngine();
 
@@ -87,6 +88,14 @@
 
     setCustomVoice(charId, slot, dataUrl) {
       this.sound.setCustomVoice(charId, slot, dataUrl);
+    }
+
+    bindSoundboardClip(charId, slot, clipId) {
+      this.sound.bindSoundboardClip(charId, slot, clipId);
+    }
+
+    playSoundboardClip(clipId) {
+      return this.sound.playSoundboardClip(clipId);
     }
 
     loadCustomVoices(map) {

@@ -130,7 +130,8 @@
               <h3>选择出战角色</h3>
               <div class="toggles-row">
                 <select class="select-chip" id="sel-voice-mode" title="音效与配音模式">
-                  <option value="kichiku" selected>🔊 鬼畜配音 + 音效</option>
+                  <option value="kichiku" selected>🔊 角色真原声 + 音效</option>
+                  <option value="chaos_meme">🎲 全网鬼畜大乱斗 (35条随机)</option>
                   <option value="sfx">✨ 仅程序化音效</option>
                   <option value="mute">🔇 静音模式</option>
                 </select>
@@ -203,6 +204,28 @@
             </div>
             <div class="hint-text" id="selected-char-tagline" style="margin-bottom: 10px; display: block;"></div>
             <div class="moves-row" id="moves-row"></div>
+          </div>
+
+          <!-- Real Viral Meme Soundboard Library (35 Authentic Clips) -->
+          <div class="panel-block soundboard-block">
+            <div class="block-header">
+              <div>
+                <h3>全网热梗鬼畜语音盒 <span class="sb-count-pill" id="sb-count-pill">35 条真原声</span></h3>
+                <div class="hint-text" id="sb-status-text" style="margin-top: 3px;">点击热梗名即刻试听 · 点击 ⚔ / 🏆 绑定到当前角色攻击或胜利语音</div>
+              </div>
+              <div class="sb-header-actions">
+                <button class="btn-chip-accent" id="btn-toggle-chaos">🎲 开启全网随机大乱斗</button>
+                <button class="btn-mini" id="btn-toggle-sb-collapse">收起语音盒</button>
+              </div>
+            </div>
+            <div class="sb-tabs" id="sb-category-tabs">
+              <button class="sb-tab active" data-sb-cat="全部">全部</button>
+              <button class="sb-tab" data-sb-cat="角色原声">角色原声</button>
+              <button class="sb-tab" data-sb-cat="猫猫鬼畜">猫猫鬼畜</button>
+              <button class="sb-tab" data-sb-cat="B站热梗">B站热梗</button>
+              <button class="sb-tab" data-sb-cat="爆笑神效">爆笑神效</button>
+            </div>
+            <div class="soundboard-grid" id="soundboard-grid"></div>
           </div>
 
           <!-- Cross-Platform Architecture Status -->

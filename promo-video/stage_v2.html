@@ -741,9 +741,9 @@
       drawDarkStudio('#facc15', 960, 440, 0.15);
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = `900 72px ${FONT}`;
+      ctx.font = `900 68px ${FONT}`;
       ctx.textAlign = 'center';
-      ctx.fillText('五大热梗战队 · 自带鬼畜配音包', W / 2, 128);
+      ctx.fillText('五大热梗战队 · 内置 35 条全网真原声语音盒', W / 2, 128);
 
       const roster = [
         { id: 'hakimi', name: '哈基米', tag: '哈——!!', move: 'hiss', col: '#f59e0b' },
@@ -832,24 +832,35 @@
         ctx.restore();
       });
 
-      // Sleek Live Kichiku Audio Spectrum Strip (above frameless subtitles)
+      // Sleek Live Real Viral Meme Soundboard Spectrum Strip (above frameless subtitles)
       ctx.save();
       ctx.fillStyle = '#181a21';
-      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(180, 760, 1560, 126, 22); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(140, 756, 1640, 130, 22); ctx.fill(); ctx.stroke();
 
+      const liveMemes = [
+        '哈基米原声 · 曼波 · 耄耋哈气',
+        '乌萨奇「呀哈!!」· 乌啦呀哈',
+        'OIIA 旋转猫 · 高能砸铁管 · Bonk',
+        '卡皮巴拉神曲 · 赛博木鱼咚',
+        '只因 · 你干嘛 · Ciallo · 随机大乱斗'
+      ];
       ctx.fillStyle = '#fde047';
-      ctx.font = `800 34px ${FONT}`;
+      ctx.font = `800 32px ${FONT}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(`鬼畜配音包已激活 · ${roster[spotIdx].name}「${roster[spotIdx].tag}」`, 228, 823);
+      ctx.fillText('35 条全网真原声语音盒', 184, 796);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = `700 30px ${FONT}`;
+      ctx.fillText(liveMemes[spotIdx], 184, 846);
 
       // 36-bar reactive spectrum synchronized to 129 BPM!
       const beatPulse = Math.pow(Math.abs(Math.sin(gt * Math.PI * (129 / 60))), 2);
       for (let b = 0; b < 34; b++) {
-        const h = 16 + (0.28 + 0.72 * beatPulse) * Math.abs(Math.sin(gt * 9.5 + b * 0.5)) * 68;
+        const h = 16 + (0.28 + 0.72 * beatPulse) * Math.abs(Math.sin(gt * 9.5 + b * 0.5)) * 70;
         ctx.fillStyle = b % 3 === 0 ? roster[spotIdx].col : '#fb7299';
-        ctx.beginPath(); ctx.roundRect(1135 + b * 17, 823 - h / 2, 10, h, 5); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(1145 + b * 17, 821 - h / 2, 10, h, 5); ctx.fill();
       }
       ctx.restore();
     }

@@ -103,6 +103,15 @@
   const uploadPreviewImg = document.getElementById('upload-preview-img');
   const uploadPlaceholder = document.getElementById('upload-placeholder');
   const btnClearCustomVoice = document.getElementById('btn-clear-custom-voice');
+  const selVoiceMode = document.getElementById('sel-voice-mode');
+  const sbGridEl = document.getElementById('soundboard-grid');
+  const sbCountPillEl = document.getElementById('sb-count-pill');
+  const sbStatusTextEl = document.getElementById('sb-status-text');
+  const btnToggleChaos = document.getElementById('btn-toggle-chaos');
+  const btnToggleSbCollapse = document.getElementById('btn-toggle-sb-collapse');
+  const sbTabsWrap = document.getElementById('sb-category-tabs');
+  let activeSbCategory = '全部';
+  let sbCollapsed = false;
 
   const engine = new RedDotHunterEngine({
     characterId: selectedCharId,
@@ -329,6 +338,85 @@
     const custom = engine.sound.getCustomVoices()[selectedCharId];
     const hasCustom = !!(custom && (custom.attack || custom.victory));
     btnClearCustomVoice.classList.toggle('hidden', !hasCustom);
+    const isChaos = engine.sound.voiceMode === 'chaos_meme';
+    if (btnToggleChaos) {
+      btnToggleChaos.classList.toggle('active-chaos', isChaos);
+      btnToggleChaos.textContent = isChaos ? '🎲 大乱斗已开启 (点此切回角色原声)' : '🎲 开启全网随机大乱斗';
+    }
+    renderSoundboard();
+  }
+
+  function renderSoundboard() {
+    if (!sbGridEl) return;
+    const allClips = Array.isArray(core.MEME_SOUNDBOARD) ? core.MEME_SOUNDBOARD : [];
+    if (sbCountPillEl) sbCountPillEl.textContent = `${allClips.length} 条真原声`;
+
+    const filtered = activeSbCategory === '全部'
+      ? allClips
+      : allClips.filter((c) => c.category === activeSbCategory);
+
+    const charCustom = engine.sound.getCustomVoices()[selectedCharId] || {};
+    const boundAttackId = typeof charCustom.attack === 'string' && charCustom.attack.startsWith('sb:') ? charCustom.attack.slice(3) : null;
+    const boundVictoryId = typeof charCustom.victory === 'string' && charCustom.victory.startsWith('sb:') ? charCustom.victory.slice(3) : null;
+    const activeChar = core.CHARACTERS[selectedCharId];
+
+    if (sbStatusTextEl) {
+      if (engine.sound.voiceMode === 'chaos_meme') {
+        sbStatusTextEl.textContent = `🎲 当前处于「全网鬼畜大乱斗模式」：每次击碎红点将随机抽播 ${allClips.length} 条爆笑真原声！`;
+      } else if (boundAttackId || boundVictoryId) {
+        const atkName = boundAttackId && core.MEME_SOUNDBOARD_MAP[boundAttackId] ? core.MEME_SOUNDBOARD_MAP[boundAttackId].name : '内置原声';
+        const vicName = boundVictoryId && core.MEME_SOUNDBOARD_MAP[boundVictoryId] ? core.MEME_SOUNDBOARD_MAP[boundVictoryId].name : '内置原声';
+        sbStatusTextEl.textContent = `${activeChar ? activeChar.shortName : '当前角色'} 已绑定：攻击「${atkName}」 · 胜利「${vicName}」`;
+      } else {
+        sbStatusTextEl.textContent = '点击热梗名即刻试听 · 点击 ⚔ / 🏆 绑定到当前角色攻击或胜利语音';
+      }
+    }
+
+    sbGridEl.innerHTML = '';
+    for (const clip of filtered) {
+      const isAtk = boundAttackId === clip.id;
+      const isVic = boundVictoryId === clip.id;
+      const chip = document.createElement('div');
+      chip.className = `sb-chip${isAtk ? ' bound-attack' : ''}${isVic ? ' bound-victory' : ''}`;
+      chip.innerHTML = `
+        <button class="sb-play-btn" type="button" title="点击试听 ${clip.name} (${clip.durationSec}s)">
+          <div class="sb-name">▶ ${clip.name}</div>
+          <div class="sb-meta">${clip.badge} · ${clip.durationSec}s</div>
+        </button>
+        <div class="sb-bind-group">
+          <button class="sb-bind-btn${isAtk ? ' active' : ''}" type="button" data-bind-slot="attack" title="设为当前角色攻击配音">⚔</button>
+          <button class="sb-bind-btn${isVic ? ' active' : ''}" type="button" data-bind-slot="victory" title="设为当前角色胜利配音">🏆</button>
+        </div>
+      `;
+
+      const playBtn = chip.querySelector('.sb-play-btn');
+      playBtn.addEventListener('click', () => {
+        document.querySelectorAll('.sb-chip.playing').forEach((el) => el.classList.remove('playing'));
+        chip.classList.add('playing');
+        engine.playSoundboardClip(clip.id);
+        setTimeout(() => chip.classList.remove('playing'), Math.max(450, Math.round(clip.durationSec * 1000)));
+      });
+
+      chip.querySelectorAll('.sb-bind-btn').forEach((bindBtn) => {
+        bindBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const slot = bindBtn.getAttribute('data-bind-slot');
+          const alreadyBound = slot === 'attack' ? isAtk : isVic;
+          engine.bindSoundboardClip(selectedCharId, slot, alreadyBound ? null : clip.id);
+          if (!alreadyBound) {
+            if (engine.sound.voiceMode !== 'kichiku') {
+              engine.setVoiceMode('kichiku');
+              if (selVoiceMode) selVoiceMode.value = 'kichiku';
+            }
+            engine.playSoundboardClip(clip.id);
+          }
+          persistCustomVoices();
+          updateVoiceControlsState();
+        });
+      });
+
+      sbGridEl.appendChild(chip);
+    }
   }
 
   function selectCharacter(id) {
@@ -434,9 +522,43 @@
   btnLaunch.addEventListener('click', () => engine.startHunt({ universal: false }));
   document.getElementById('btn-reset-dots').addEventListener('click', resetAllDots);
   document.getElementById('btn-add-dots').addEventListener('click', () => spawnRandomDots(5));
-  document.getElementById('sel-voice-mode').addEventListener('change', (e) => engine.setVoiceMode(e.target.value));
+  selVoiceMode.addEventListener('change', (e) => {
+    engine.setVoiceMode(e.target.value);
+    updateVoiceControlsState();
+  });
   document.getElementById('chk-turbo').addEventListener('change', (e) => engine.setSpeed(e.target.checked ? 1.7 : 1.0));
   chatListEl.addEventListener('scroll', () => updateCounters(), { passive: true });
+
+  // Soundboard interactions
+  if (btnToggleChaos) {
+    btnToggleChaos.addEventListener('click', () => {
+      const next = engine.sound.voiceMode === 'chaos_meme' ? 'kichiku' : 'chaos_meme';
+      engine.setVoiceMode(next);
+      if (selVoiceMode) selVoiceMode.value = next;
+      updateVoiceControlsState();
+      if (next === 'chaos_meme') engine.sound.previewVoice(selectedCharId, 'attack');
+    });
+  }
+
+  if (btnToggleSbCollapse) {
+    btnToggleSbCollapse.addEventListener('click', () => {
+      sbCollapsed = !sbCollapsed;
+      if (sbTabsWrap) sbTabsWrap.classList.toggle('hidden', sbCollapsed);
+      if (sbGridEl) sbGridEl.classList.toggle('hidden', sbCollapsed);
+      btnToggleSbCollapse.textContent = sbCollapsed ? '展开 35 条语音盒' : '收起语音盒';
+    });
+  }
+
+  if (sbTabsWrap) {
+    sbTabsWrap.querySelectorAll('.sb-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        sbTabsWrap.querySelectorAll('.sb-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeSbCategory = tab.getAttribute('data-sb-cat') || '全部';
+        renderSoundboard();
+      });
+    });
+  }
 
   // Custom Character Upload Drawer
   document.getElementById('btn-open-upload').addEventListener('click', () => uploadPanel.classList.toggle('hidden'));
