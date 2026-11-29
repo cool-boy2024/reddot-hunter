@@ -49,28 +49,29 @@ SCENES_SPEC = [
         "slug": "hook",
         "title": "满屏红点？本猫爹亲自破屏清零！",
         "accent": "#f24848",
-        "padBefore": 0.40,
-        "padAfter": 1.15,  # Leaves clean musical pocket for Hakimi Hiss Smash + 1s brand hold (R1)
+        "padBefore": 0.28,
+        "padAfter": 1.15,  # Crisp musical pocket for real cat hiss + SLAM #1 + 1s brand hold!
         "phrases": [
             {
-                "tts": "哈！每天一打开微信、钉钉、小红书和小破站，满屏九十九加红点，强迫症是不是血压直接拉满？",
+                "tts": "微信、钉钉、小红书和小破站，一打开满屏九十九加红点，强迫症是不是血压直接拉满？",
                 "subtitle": "微信 · 钉钉 · 小红书 · B站 满屏 99+ 红点？",
                 "highlight": "满屏 99+ 红点",
-                "rate": "+18%",
-                "pitch": "+10Hz",
-                "pauseAfter": 0.14
+                "rate": "+24%",
+                "pitch": "+11Hz",
+                "pauseAfter": 0.10
             },
             {
-                "tts": "别一个个傻点了！本猫爹圆头耄耋，亲自破屏帮你全部哈清！",
+                "tts": "别手点了！本猫爹圆头耄耋，破屏帮你一键全部哈清！",
                 "subtitle": "别手点了！本猫爹亲自破屏一键哈清！",
                 "highlight": "亲自破屏一键哈清",
-                "rate": "+20%",
+                "rate": "+24%",
                 "pitch": "+12Hz",
-                "pauseAfter": 0.08
+                "pauseAfter": 0.06
             }
         ],
         "cameos": [
-            {"file": "cat_hiss.mp3", "dir": "meme", "at": "after_vo", "offset": 0.02, "dur": 0.95, "gainDb": -0.5}
+            {"file": "cat_hiss.mp3", "dir": "meme", "at": "after_vo", "offset": 0.02, "dur": 0.45, "gainDb": 0.0},
+            {"file": "hakimi_orig.mp3", "dir": "meme", "at": "after_vo", "offset": 0.50, "dur": 0.42, "gainDb": -0.5}
         ]
     },
     {
@@ -78,60 +79,61 @@ SCENES_SPEC = [
         "slug": "auto_hunt",
         "title": "全平台锁敌 · 上下双向滚动清零",
         "accent": "#f59e0b",
-        "padBefore": 0.22,
-        "padAfter": 0.72,
+        "padBefore": 0.18,
+        "padAfter": 0.65,
         "phrases": [
             {
-                "tts": "红点终结者，不管网页还是桌面软件，只要敢冒红点，本哈基米直接空降锁敌！",
+                "tts": "红点终结者，不管网页还是桌面软件，只要敢冒红点，本哈基米直接破屏空降锁敌！",
                 "subtitle": "网页 + 桌面全软件通杀 · 破屏空降锁敌",
                 "highlight": "网页 + 桌面全软件",
-                "rate": "+18%",
-                "pitch": "+9Hz",
-                "pauseAfter": 0.14
+                "rate": "+22%",
+                "pitch": "+10Hz",
+                "pauseAfter": 0.10
             },
             {
-                "tts": "飞机耳变身圆头，哈气音波、无影猫爪、战神飞扑一套连招，上面藏着的滚轮往上追，下面没滑到的直接扫到零！",
+                "tts": "哈气音波、无影猫爪、战神飞扑一套连招，上面藏着的自动往上追，下面没滑到的直接滚轮扫到零！",
                 "subtitle": "哈气三连招 · 上下自动滚轮追击直到 0 未读！",
                 "highlight": "上下自动滚轮追击",
-                "rate": "+20%",
+                "rate": "+23%",
                 "pitch": "+10Hz",
-                "pauseAfter": 0.08
+                "pauseAfter": 0.06
             }
         ],
         "cameos": [
-            {"file": "hakimi_orig.mp3", "dir": "meme", "at": "after_vo", "offset": 0.02, "dur": 0.45, "gainDb": -1.0},
-            {"file": "mario_coin.mp3", "dir": "meme", "at": "after_vo", "offset": 0.36, "dur": 0.45, "gainDb": -3.5}
+            {"file": "mambo_orig.mp3", "dir": "meme", "at": "after_vo", "offset": 0.02, "dur": 0.58, "gainDb": -0.5}
         ]
     },
     {
         "id": 3,
         "slug": "roster_voice",
-        "title": "五大热梗战队 · 35条全网真原声语音盒",
+        "title": "五大热梗战队 · 角色专属短促打击音效",
         "accent": "#facc15",
-        "padBefore": 0.22,
-        "padAfter": 1.65,
+        "padBefore": 0.18,
+        "padAfter": 2.35,  # Dedicated rhythmic pocket for rapid-fire 4-character pure SFX showcase!
         "phrases": [
             {
-                "tts": "干活哪能光靠我一只猫？乌萨奇扛着讨伐棒，多肉掏枪物理超度，卡皮巴拉顶着橘子佛系净化，还有显眼包奶龙！",
+                "tts": "干活哪能光靠我一只猫？乌萨奇扛着讨伐棒，多肉激光物理超度，卡皮巴拉木鱼净化，还有显眼包奶龙！",
                 "subtitle": "五大热梗战队：哈基米 · 乌萨奇 · Doro · 卡皮巴拉 · 奶龙",
                 "highlight": "五大热梗战队",
-                "rate": "+18%",
-                "pitch": "+9Hz",
-                "pauseAfter": 0.98  # Clean breathing gap for REAL Usagi "呀哈——!!" cameo!
+                "rate": "+22%",
+                "pitch": "+10Hz",
+                "pauseAfter": 0.68  # Crisp gap for REAL Usagi "呀哈!" cameo!
             },
             {
-                "tts": "内置三十五条全网真原声鬼畜语音盒，哈基米、曼波、旋转猫、砸铁管随便切，还能一键开启随机大乱斗！",
-                "subtitle": "内置 35 条全网真原声语音盒 · 支持随机大乱斗与导入音频",
-                "highlight": "35 条全网真原声语音盒",
-                "rate": "+18%",
+                "tts": "每个角色自带专属短促打击音效，零点三秒一击即停绝不串台，还内置三十条解压音效盒随便挑！",
+                "subtitle": "100% 角色专属短促音效 · 0.3s 一击即停 · 附 30 条解压音效盒",
+                "highlight": "角色专属短促音效",
+                "rate": "+22%",
                 "pitch": "+10Hz",
-                "pauseAfter": 0.08
+                "pauseAfter": 0.06
             }
         ],
         "cameos": [
-            {"file": "usagi_yaha.mp3", "dir": "meme", "at": "after_phrase_0", "offset": 0.03, "dur": 0.95, "gainDb": -1.0},
-            {"file": "oiia_cat.mp3", "dir": "meme", "at": "after_vo", "offset": 0.04, "dur": 0.92, "gainDb": -1.5},
-            {"file": "metal_pipe.mp3", "dir": "meme", "at": "after_vo", "offset": 0.96, "dur": 0.72, "gainDb": -4.5}
+            {"file": "usagi_yaha.mp3", "dir": "meme", "at": "after_phrase_0", "offset": 0.03, "dur": 0.58, "gainDb": -0.5},
+            {"file": "pew_pew.mp3", "dir": "meme", "at": "after_vo", "offset": 0.04, "dur": 0.38, "gainDb": -0.5},
+            {"file": "wooden_fish.mp3", "dir": "meme", "at": "after_vo", "offset": 0.48, "dur": 0.35, "gainDb": 0.0},
+            {"file": "nailoong_mini_fire.mp3", "dir": "voices", "at": "after_vo", "offset": 0.88, "dur": 0.62, "gainDb": -0.5},
+            {"file": "bonk.mp3", "dir": "meme", "at": "after_vo", "offset": 1.56, "dur": 0.36, "gainDb": -1.0}
         ]
     },
     {
@@ -139,24 +141,24 @@ SCENES_SPEC = [
         "slug": "custom_gif",
         "title": "透明图片 / 动态表情包一键上场",
         "accent": "#fb7299",
-        "padBefore": 0.24,
-        "padAfter": 0.65,
+        "padBefore": 0.20,
+        "padAfter": 0.55,
         "phrases": [
             {
                 "tts": "想让你家猫主子或者最爱的动态表情包亲自打工？直接把透明图片或动图拖进来！",
                 "subtitle": "拖入任意透明 PNG / 动态 GIF · 立刻化身清点战神",
                 "highlight": "透明 PNG / 动态 GIF",
-                "rate": "+18%",
-                "pitch": "+9Hz",
-                "pauseAfter": 0.14
+                "rate": "+22%",
+                "pitch": "+10Hz",
+                "pauseAfter": 0.10
             },
             {
-                "tts": "动图原生逐帧丝滑播放，浏览器插件和电脑客户端全部同步生效！",
-                "subtitle": "动图原生逐帧播放 · 浏览器与桌面端全同步",
+                "tts": "动图原生逐帧丝滑播放，还能导入自己的专属音效，浏览器和电脑端全同步！",
+                "subtitle": "动图原生逐帧播放 · 支持自定义音效与四端同步",
                 "highlight": "原生逐帧播放",
-                "rate": "+18%",
-                "pitch": "+9Hz",
-                "pauseAfter": 0.08
+                "rate": "+22%",
+                "pitch": "+10Hz",
+                "pauseAfter": 0.06
             }
         ],
         "cameos": []
@@ -164,26 +166,26 @@ SCENES_SPEC = [
     {
         "id": 5,
         "slug": "cross_platform",
-        "title": "全平台通杀 · 桌面多轮滚轮追击",
+        "title": "全平台通杀 · 浏览器 & 桌面真机实测",
         "accent": "#38bdf8",
-        "padBefore": 0.22,
-        "padAfter": 0.65,
+        "padBefore": 0.18,
+        "padAfter": 0.55,
         "phrases": [
             {
-                "tts": "浏览器按快捷键一键清全网，苹果和微软电脑端还有全屏透明浮层，微信、钉钉、小破站客户端全都能抓！",
-                "subtitle": "Chrome 扩展 + macOS 原生 + Electron · 全平台通杀",
-                "highlight": "全平台通杀",
-                "rate": "+18%",
-                "pitch": "+8Hz",
-                "pauseAfter": 0.14
+                "tts": "浏览器装上扩展，登录任何网页按快捷键就能真实点击清零；苹果和微软电脑端还有全屏透明浮层！",
+                "subtitle": "Chrome 扩展真机实测 + macOS 原生浮层 + Win Electron",
+                "highlight": "真机实测 · 四端通杀",
+                "rate": "+22%",
+                "pitch": "+9Hz",
+                "pauseAfter": 0.10
             },
             {
-                "tts": "自动绕开窗口关闭键，多轮上下滚轮追击直到清零，随时按一下键盘左上角就能急停！",
-                "subtitle": "防误触关闭键 · 多轮上下滚轮清零 · 按 ESC 急停",
+                "tts": "微信、钉钉、小破站客户端全都能抓，自动避开窗口关闭键，多轮上下滚轮扫清，按左上角随时急停！",
+                "subtitle": "防误触关闭键 · 多轮上下滚轮清零 · 按 ESC 随时急停",
                 "highlight": "多轮上下滚轮清零",
-                "rate": "+18%",
+                "rate": "+22%",
                 "pitch": "+9Hz",
-                "pauseAfter": 0.08
+                "pauseAfter": 0.06
             }
         ],
         "cameos": []
@@ -193,20 +195,20 @@ SCENES_SPEC = [
         "slug": "finale",
         "title": "完全开源免费 · 强迫症彻底治愈",
         "accent": "#18a974",
-        "padBefore": 0.25,
-        "padAfter": 2.45,  # Generous R1 >= 1.5s clean hero hold + REAL Hakimi-Mambo victory anthem!
+        "padBefore": 0.20,
+        "padAfter": 2.05,  # Clean R1 >= 1.8s hero finale hold + crisp Mambo Duang victory punch + BGM swell!
         "phrases": [
             {
-                "tts": "代码已经全部开源免费，评论区直达！强迫症小伙伴快一键三连，领走你的赛博清点猫爹！",
-                "subtitle": "GitHub 开源免费 · 一键三连领走你的清点猫爹！",
+                "tts": "全部代码和扩展包已经开源免费，评论区直达！强迫症小伙伴快一键三连，领走你的清点猫爹！",
+                "subtitle": "GitHub 开源免费 · 评论区领走你的清点猫爹！",
                 "highlight": "GitHub 开源免费",
-                "rate": "+16%",
-                "pitch": "+9Hz",
-                "pauseAfter": 0.10
+                "rate": "+20%",
+                "pitch": "+10Hz",
+                "pauseAfter": 0.08
             }
         ],
         "cameos": [
-            {"file": "hakimi_mambo.mp3", "dir": "meme", "at": "after_vo", "offset": 0.04, "dur": 2.25, "gainDb": -1.8}
+            {"file": "mambo_duang.mp3", "dir": "meme", "at": "after_vo", "offset": 0.04, "dur": 0.65, "gainDb": -0.5}
         ]
     }
 ]

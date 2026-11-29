@@ -4,7 +4,7 @@
   "height": 1080,
   "bpm": 129.0,
   "beatSec": 0.46512,
-  "totalDurationSec": 85.349,
+  "totalDurationSec": 80.698,
   "scenes": [
     {
       "id": 1,
@@ -12,25 +12,25 @@
       "title": "满屏红点？本猫爹亲自破屏清零！",
       "accent": "#f24848",
       "startSec": 0.0,
-      "endSec": 14.186,
-      "durationSec": 14.186,
-      "slamOffsetSec": 12.896,
+      "endSec": 11.86,
+      "durationSec": 11.86,
+      "slamOffsetSec": 10.66,
       "phrases": [
         {
           "key": "s01_p00",
           "subtitle": "微信 · 钉钉 · 小红书 · B站 满屏 99+ 红点？",
           "highlight": "满屏 99+ 红点",
-          "startSec": 0.4,
-          "endSec": 8.308,
-          "durationSec": 7.908
+          "startSec": 0.28,
+          "endSec": 6.739,
+          "durationSec": 6.459
         },
         {
           "key": "s01_p01",
           "subtitle": "别手点了！本猫爹亲自破屏一键哈清！",
           "highlight": "亲自破屏一键哈清",
-          "startSec": 8.448,
-          "endSec": 12.856,
-          "durationSec": 4.408
+          "startSec": 6.839,
+          "endSec": 10.64,
+          "durationSec": 3.801
         }
       ]
     },
@@ -39,54 +39,54 @@
       "slug": "auto_hunt",
       "title": "全平台锁敌 · 上下双向滚动清零",
       "accent": "#f59e0b",
-      "startSec": 14.186,
-      "endSec": 29.302,
-      "durationSec": 15.116,
-      "slamOffsetSec": 11.791,
+      "startSec": 11.86,
+      "endSec": 25.581,
+      "durationSec": 13.721,
+      "slamOffsetSec": 10.702,
       "phrases": [
         {
           "key": "s02_p00",
           "subtitle": "网页 + 桌面全软件通杀 · 破屏空降锁敌",
           "highlight": "网页 + 桌面全软件",
-          "startSec": 14.406,
-          "endSec": 20.322,
-          "durationSec": 5.916
+          "startSec": 12.04,
+          "endSec": 18.087,
+          "durationSec": 6.046
         },
         {
           "key": "s02_p01",
           "subtitle": "哈气三连招 · 上下自动滚轮追击直到 0 未读！",
           "highlight": "上下自动滚轮追击",
-          "startSec": 20.462,
-          "endSec": 28.545,
-          "durationSec": 8.083
+          "startSec": 18.187,
+          "endSec": 24.96,
+          "durationSec": 6.773
         }
       ]
     },
     {
       "id": 3,
       "slug": "roster_voice",
-      "title": "五大热梗战队 · 35条全网真原声语音盒",
+      "title": "五大热梗战队 · 角色专属短促打击音效",
       "accent": "#facc15",
-      "startSec": 29.302,
-      "endSec": 48.372,
-      "durationSec": 19.07,
+      "startSec": 25.581,
+      "endSec": 43.488,
+      "durationSec": 17.907,
       "slamOffsetSec": 0.4,
       "phrases": [
         {
           "key": "s03_p00",
           "subtitle": "五大热梗战队：哈基米 · 乌萨奇 · Doro · 卡皮巴拉 · 奶龙",
           "highlight": "五大热梗战队",
-          "startSec": 29.522,
-          "endSec": 37.614,
-          "durationSec": 8.091
+          "startSec": 25.761,
+          "endSec": 33.206,
+          "durationSec": 7.445
         },
         {
           "key": "s03_p01",
-          "subtitle": "内置 35 条全网真原声语音盒 · 支持随机大乱斗与导入音频",
-          "highlight": "35 条全网真原声语音盒",
-          "startSec": 38.594,
-          "endSec": 46.686,
-          "durationSec": 8.092
+          "subtitle": "100% 角色专属短促音效 · 0.3s 一击即停 · 附 30 条解压音效盒",
+          "highlight": "角色专属短促音效",
+          "startSec": 33.886,
+          "endSec": 41.122,
+          "durationSec": 7.236
         }
       ]
     },
@@ -95,54 +95,54 @@
       "slug": "custom_gif",
       "title": "透明图片 / 动态表情包一键上场",
       "accent": "#fb7299",
-      "startSec": 48.372,
-      "endSec": 60.0,
-      "durationSec": 11.628,
+      "startSec": 43.488,
+      "endSec": 55.349,
+      "durationSec": 11.86,
       "slamOffsetSec": 1.05,
       "phrases": [
         {
           "key": "s04_p00",
           "subtitle": "拖入任意透明 PNG / 动态 GIF · 立刻化身清点战神",
           "highlight": "透明 PNG / 动态 GIF",
-          "startSec": 48.612,
-          "endSec": 54.477,
-          "durationSec": 5.865
+          "startSec": 43.688,
+          "endSec": 49.356,
+          "durationSec": 5.668
         },
         {
           "key": "s04_p01",
-          "subtitle": "动图原生逐帧播放 · 浏览器与桌面端全同步",
+          "subtitle": "动图原生逐帧播放 · 支持自定义音效与四端同步",
           "highlight": "原生逐帧播放",
-          "startSec": 54.617,
-          "endSec": 59.346,
-          "durationSec": 4.729
+          "startSec": 49.456,
+          "endSec": 54.687,
+          "durationSec": 5.23
         }
       ]
     },
     {
       "id": 5,
       "slug": "cross_platform",
-      "title": "全平台通杀 · 桌面多轮滚轮追击",
+      "title": "全平台通杀 · 浏览器 & 桌面真机实测",
       "accent": "#38bdf8",
-      "startSec": 60.0,
-      "endSec": 75.814,
-      "durationSec": 15.814,
+      "startSec": 55.349,
+      "endSec": 71.395,
+      "durationSec": 16.047,
       "slamOffsetSec": 0.55,
       "phrases": [
         {
           "key": "s05_p00",
-          "subtitle": "Chrome 扩展 + macOS 原生 + Electron · 全平台通杀",
-          "highlight": "全平台通杀",
-          "startSec": 60.22,
-          "endSec": 68.573,
-          "durationSec": 8.353
+          "subtitle": "Chrome 扩展真机实测 + macOS 原生浮层 + Win Electron",
+          "highlight": "真机实测 · 四端通杀",
+          "startSec": 55.529,
+          "endSec": 62.946,
+          "durationSec": 7.417
         },
         {
           "key": "s05_p01",
-          "subtitle": "防误触关闭键 · 多轮上下滚轮清零 · 按 ESC 急停",
+          "subtitle": "防误触关闭键 · 多轮上下滚轮清零 · 按 ESC 随时急停",
           "highlight": "多轮上下滚轮清零",
-          "startSec": 68.713,
-          "endSec": 74.977,
-          "durationSec": 6.264
+          "startSec": 63.046,
+          "endSec": 70.82,
+          "durationSec": 7.774
         }
       ]
     },
@@ -151,18 +151,18 @@
       "slug": "finale",
       "title": "完全开源免费 · 强迫症彻底治愈",
       "accent": "#18a974",
-      "startSec": 75.814,
-      "endSec": 85.349,
-      "durationSec": 9.535,
+      "startSec": 71.395,
+      "endSec": 80.698,
+      "durationSec": 9.302,
       "slamOffsetSec": 0.04,
       "phrases": [
         {
           "key": "s06_p00",
-          "subtitle": "GitHub 开源免费 · 一键三连领走你的清点猫爹！",
+          "subtitle": "GitHub 开源免费 · 评论区领走你的清点猫爹！",
           "highlight": "GitHub 开源免费",
-          "startSec": 76.064,
-          "endSec": 82.777,
-          "durationSec": 6.713
+          "startSec": 71.595,
+          "endSec": 78.557,
+          "durationSec": 6.962
         }
       ]
     }
