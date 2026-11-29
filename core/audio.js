@@ -19,6 +19,7 @@
       this.noiseBuffer = null;
       this.customVoices = {}; // { [charId]: { entrance, attack, victory } } (dataUrl or "sb:<clipId>")
       this.activeVoiceEl = null;
+      this.activeVoiceTimer = null;
       this.lastVoiceTs = 0;
       this._chaosBag = [];
       this._lastChaosId = null;
@@ -81,7 +82,7 @@
       const list = Array.isArray(NS.MEME_SOUNDBOARD) ? NS.MEME_SOUNDBOARD : [];
       if (!list.length) return null;
       if (slot === 'victory') {
-        const victoryIds = ['hakimi_mambo', 'yippee', 'usagi_victory', 'capybara_pullup', 'ciallo', 'happy_cat', 'anime_wow'];
+        const victoryIds = ['mambo_duang', 'yippee', 'ciallo', 'anime_wow', 'bell_ding', 'mario_coin'];
         const pool = victoryIds.map((id) => NS.MEME_SOUNDBOARD_MAP[id]).filter(Boolean);
         const chosen = pool.length ? pool[Math.floor(Math.random() * pool.length)] : list[0];
         return chosen ? chosen.dataUrl : null;
@@ -140,6 +141,10 @@
     }
 
     stopVoice() {
+      if (this.activeVoiceTimer) {
+        clearTimeout(this.activeVoiceTimer);
+        this.activeVoiceTimer = null;
+      }
       if (this.activeVoiceEl) {
         try {
           this.activeVoiceEl.pause();
@@ -179,19 +184,34 @@
     playVoiceClip(charId, slot, force = false) {
       if (!this.enabled || (this.voiceMode !== 'kichiku' && this.voiceMode !== 'chaos_meme')) return false;
       const now = performance.now();
-      // Prevent muddy overlapping chatter during rapid combos unless forced (e.g. victory / preview)
-      if (!force && now - this.lastVoiceTs < 480) return false;
+      // Tight 140ms anti-double-trigger window so every hit fires crisp one-shot SFX cleanly
+      if (!force && now - this.lastVoiceTs < 140) return false;
 
       const src = this._resolveVoiceClip(charId, slot);
       if (!src) return false;
 
-      if (force) this.stopVoice();
+      // Stop prior clip cleanly so rapid hits never turn into muddy overlapping music
+      this.stopVoice();
       try {
         const audio = new Audio(src);
         audio.volume = Math.min(1, this.volume * 1.15);
         this.activeVoiceEl = audio;
         this.lastVoiceTs = now;
         audio.play().catch(() => {});
+
+        // Hard safety cap during combat hits (<= 680ms) so even custom uploads stay snappy!
+        if (!force && slot !== 'victory') {
+          this.activeVoiceTimer = setTimeout(() => {
+            if (this.activeVoiceEl === audio) {
+              try {
+                audio.pause();
+                audio.currentTime = 0;
+              } catch (_) {}
+              this.activeVoiceEl = null;
+              this.activeVoiceTimer = null;
+            }
+          }, 680);
+        }
         return true;
       } catch (_) {
         return false;

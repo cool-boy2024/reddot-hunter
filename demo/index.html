@@ -130,9 +130,9 @@
               <h3>选择出战角色</h3>
               <div class="toggles-row">
                 <select class="select-chip" id="sel-voice-mode" title="音效与配音模式">
-                  <option value="kichiku" selected>🔊 角色真原声 + 音效</option>
-                  <option value="chaos_meme">🎲 全网鬼畜大乱斗 (35条随机)</option>
-                  <option value="sfx">✨ 仅程序化音效</option>
+                  <option value="kichiku" selected>🔊 角色短促音效</option>
+                  <option value="chaos_meme">🎲 全网短梗随机连爆 (30条)</option>
+                  <option value="sfx">✨ 仅极简合成音效</option>
                   <option value="mute">🔇 静音模式</option>
                 </select>
                 <label class="toggle-chip">
@@ -206,24 +206,23 @@
             <div class="moves-row" id="moves-row"></div>
           </div>
 
-          <!-- Real Viral Meme Soundboard Library (35 Authentic Clips) -->
+          <!-- Crisp One-Shot Meme Hit SFX Soundboard (30 Ultra-Short Clips, 0.25s–0.78s) -->
           <div class="panel-block soundboard-block">
             <div class="block-header">
               <div>
-                <h3>全网热梗鬼畜语音盒 <span class="sb-count-pill" id="sb-count-pill">35 条真原声</span></h3>
-                <div class="hint-text" id="sb-status-text" style="margin-top: 3px;">点击热梗名即刻试听 · 点击 ⚔ / 🏆 绑定到当前角色攻击或胜利语音</div>
+                <h3>清除打击音效盒 <span class="sb-count-pill" id="sb-count-pill">30 条短促音效</span></h3>
+                <div class="hint-text" id="sb-status-text" style="margin-top: 3px;">全部精剪至 0.3s–0.7s 一击即停（无拖尾音乐）· 点击试听，点 ⚔ / 🏆 绑定</div>
               </div>
               <div class="sb-header-actions">
-                <button class="btn-chip-accent" id="btn-toggle-chaos">🎲 开启全网随机大乱斗</button>
-                <button class="btn-mini" id="btn-toggle-sb-collapse">收起语音盒</button>
+                <button class="btn-chip-accent" id="btn-toggle-chaos">🎲 开启随机短梗连爆</button>
+                <button class="btn-mini" id="btn-toggle-sb-collapse">收起音效盒</button>
               </div>
             </div>
             <div class="sb-tabs" id="sb-category-tabs">
               <button class="sb-tab active" data-sb-cat="全部">全部</button>
-              <button class="sb-tab" data-sb-cat="角色原声">角色原声</button>
-              <button class="sb-tab" data-sb-cat="猫猫鬼畜">猫猫鬼畜</button>
-              <button class="sb-tab" data-sb-cat="B站热梗">B站热梗</button>
-              <button class="sb-tab" data-sb-cat="爆笑神效">爆笑神效</button>
+              <button class="sb-tab" data-sb-cat="角色短声">角色短声</button>
+              <button class="sb-tab" data-sb-cat="B站短梗">B站短梗</button>
+              <button class="sb-tab" data-sb-cat="解压打击">解压打击</button>
             </div>
             <div class="soundboard-grid" id="soundboard-grid"></div>
           </div>

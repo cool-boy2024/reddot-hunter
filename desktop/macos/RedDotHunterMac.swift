@@ -435,9 +435,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         menu.addItem(voiceHeader)
 
         for (mode, label) in [
-            ("kichiku", "🔊 角色真原声 + 音效"),
-            ("chaos_meme", "🎲 全网鬼畜大乱斗 (35 条热梗随机连爆)"),
-            ("sfx", "✨ 仅程序化音效"),
+            ("kichiku", "🔊 角色短促打击音效"),
+            ("chaos_meme", "🎲 全网短梗随机连爆 (30 条)"),
+            ("sfx", "✨ 仅极简合成音效"),
             ("mute", "🔇 静音")
         ] {
             let mItem = NSMenuItem(title: label, action: #selector(selectVoiceMode(_:)), keyEquivalent: "")

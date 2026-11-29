@@ -341,7 +341,7 @@
     const isChaos = engine.sound.voiceMode === 'chaos_meme';
     if (btnToggleChaos) {
       btnToggleChaos.classList.toggle('active-chaos', isChaos);
-      btnToggleChaos.textContent = isChaos ? '🎲 大乱斗已开启 (点此切回角色原声)' : '🎲 开启全网随机大乱斗';
+      btnToggleChaos.textContent = isChaos ? '🎲 随机连爆已开 (切回角色音效)' : '🎲 开启随机短梗连爆';
     }
     renderSoundboard();
   }
@@ -349,7 +349,7 @@
   function renderSoundboard() {
     if (!sbGridEl) return;
     const allClips = Array.isArray(core.MEME_SOUNDBOARD) ? core.MEME_SOUNDBOARD : [];
-    if (sbCountPillEl) sbCountPillEl.textContent = `${allClips.length} 条真原声`;
+    if (sbCountPillEl) sbCountPillEl.textContent = `${allClips.length} 条短促音效`;
 
     const filtered = activeSbCategory === '全部'
       ? allClips
@@ -362,13 +362,13 @@
 
     if (sbStatusTextEl) {
       if (engine.sound.voiceMode === 'chaos_meme') {
-        sbStatusTextEl.textContent = `🎲 当前处于「全网鬼畜大乱斗模式」：每次击碎红点将随机抽播 ${allClips.length} 条爆笑真原声！`;
+        sbStatusTextEl.textContent = `🎲 当前处于「随机短梗连爆」：每清一个红点随机触发 1 条短促打击音效（共 ${allClips.length} 条）`;
       } else if (boundAttackId || boundVictoryId) {
-        const atkName = boundAttackId && core.MEME_SOUNDBOARD_MAP[boundAttackId] ? core.MEME_SOUNDBOARD_MAP[boundAttackId].name : '内置原声';
-        const vicName = boundVictoryId && core.MEME_SOUNDBOARD_MAP[boundVictoryId] ? core.MEME_SOUNDBOARD_MAP[boundVictoryId].name : '内置原声';
+        const atkName = boundAttackId && core.MEME_SOUNDBOARD_MAP[boundAttackId] ? core.MEME_SOUNDBOARD_MAP[boundAttackId].name : '内置短音效';
+        const vicName = boundVictoryId && core.MEME_SOUNDBOARD_MAP[boundVictoryId] ? core.MEME_SOUNDBOARD_MAP[boundVictoryId].name : '内置短音效';
         sbStatusTextEl.textContent = `${activeChar ? activeChar.shortName : '当前角色'} 已绑定：攻击「${atkName}」 · 胜利「${vicName}」`;
       } else {
-        sbStatusTextEl.textContent = '点击热梗名即刻试听 · 点击 ⚔ / 🏆 绑定到当前角色攻击或胜利语音';
+        sbStatusTextEl.textContent = '全部精剪至 0.3s–0.7s 一击即停（无拖尾音乐）· 点击试听，点 ⚔ / 🏆 绑定';
       }
     }
 

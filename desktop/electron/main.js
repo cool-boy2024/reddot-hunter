@@ -364,9 +364,9 @@ function refreshTrayMenu() {
     { label: '➕ 上传自定义角色图片 / GIF...', click: () => promptUploadCharacter() },
     { type: 'separator' },
     ...[
-      { mode: 'kichiku', label: '🔊 角色真原声 + 音效' },
-      { mode: 'chaos_meme', label: '🎲 全网鬼畜大乱斗 (35 条热梗随机连爆)' },
-      { mode: 'sfx', label: '✨ 仅程序化音效' },
+      { mode: 'kichiku', label: '🔊 角色短促打击音效' },
+      { mode: 'chaos_meme', label: '🎲 全网短梗随机连爆 (30 条)' },
+      { mode: 'sfx', label: '✨ 仅极简合成音效' },
       { mode: 'mute', label: '🔇 静音' }
     ].map((v) => ({
       label: v.label,
