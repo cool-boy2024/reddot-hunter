@@ -2,160 +2,167 @@
   "fps": 60,
   "width": 1920,
   "height": 1080,
-  "bpm": 120.0,
-  "totalDurationSec": 70.774,
+  "bpm": 129.0,
+  "beatSec": 0.46512,
+  "totalDurationSec": 80.233,
   "scenes": [
     {
       "id": 1,
-      "code": "01 // HOOK",
-      "title": "强迫症噩梦：满屏未读小红点",
-      "accent": "#fb7299",
+      "slug": "hook",
+      "title": "满屏红点？本猫爹亲自破屏清零！",
+      "accent": "#f24848",
       "startSec": 0.0,
-      "endSec": 9.983,
-      "durationSec": 9.983,
+      "endSec": 14.186,
+      "durationSec": 14.186,
+      "slamOffsetSec": 12.896,
       "phrases": [
         {
           "key": "s01_p00",
-          "subtitle": "满屏未读小红点，强迫症瞬间血压拉满？",
-          "highlight": "满屏未读小红点",
-          "startSec": 0.45,
-          "endSec": 5.675,
-          "durationSec": 5.225
+          "subtitle": "微信 · 钉钉 · 小红书 · B站 满屏 99+ 红点？",
+          "highlight": "满屏 99+ 红点",
+          "startSec": 0.4,
+          "endSec": 8.308,
+          "durationSec": 7.908
         },
         {
           "key": "s01_p01",
-          "subtitle": "别再手点了！召唤哈基米破屏出击！",
-          "highlight": "哈基米破屏出击",
-          "startSec": 5.815,
-          "endSec": 9.133,
-          "durationSec": 3.319
+          "subtitle": "别手点了！本猫爹亲自破屏一键哈清！",
+          "highlight": "亲自破屏一键哈清",
+          "startSec": 8.448,
+          "endSec": 12.856,
+          "durationSec": 4.408
         }
       ]
     },
     {
       "id": 2,
-      "code": "02 // AUTO HUNT",
-      "title": "智能上下滚动追击 · 连招清零",
+      "slug": "auto_hunt",
+      "title": "全平台锁敌 · 上下双向滚动清零",
       "accent": "#f59e0b",
-      "startSec": 9.983,
-      "endSec": 24.463,
-      "durationSec": 14.48,
+      "startSec": 14.186,
+      "endSec": 29.302,
+      "durationSec": 15.116,
+      "slamOffsetSec": 11.791,
       "phrases": [
         {
           "key": "s02_p00",
-          "subtitle": "自动侦测 当前屏 + 上方 + 下方 全部隐藏未读",
-          "highlight": "上方 + 下方",
-          "startSec": 10.233,
-          "endSec": 16.298,
-          "durationSec": 6.064
+          "subtitle": "网页 + 桌面全软件通杀 · 破屏空降锁敌",
+          "highlight": "网页 + 桌面全软件",
+          "startSec": 14.406,
+          "endSec": 20.322,
+          "durationSec": 5.916
         },
         {
           "key": "s02_p01",
-          "subtitle": "哈气音波 · 无影猫爪 · 双向滚动追击直接清零！",
-          "highlight": "双向滚动追击",
-          "startSec": 16.448,
-          "endSec": 23.713,
-          "durationSec": 7.265
+          "subtitle": "哈气三连招 · 上下自动滚轮追击直到 0 未读！",
+          "highlight": "上下自动滚轮追击",
+          "startSec": 20.462,
+          "endSec": 28.545,
+          "durationSec": 8.083
         }
       ]
     },
     {
       "id": 3,
-      "code": "03 // ROSTER & VOICE",
-      "title": "五大热梗角色 + 鬼畜配音音频包",
+      "slug": "roster_voice",
+      "title": "五大热梗战队 · 内置鬼畜配音包",
       "accent": "#facc15",
-      "startSec": 24.463,
-      "endSec": 36.841,
-      "durationSec": 12.378,
+      "startSec": 29.302,
+      "endSec": 43.721,
+      "durationSec": 14.419,
+      "slamOffsetSec": 0.4,
       "phrases": [
         {
           "key": "s03_p00",
-          "subtitle": "五大热梗角色齐聚：哈基米 / 乌萨奇 / Doro / 卡皮巴拉 / 奶龙",
-          "highlight": "五大热梗角色",
-          "startSec": 24.713,
-          "endSec": 30.818,
-          "durationSec": 6.105
+          "subtitle": "五大热梗战队：哈基米 · 乌萨奇 · Doro · 卡皮巴拉 · 奶龙",
+          "highlight": "五大热梗战队",
+          "startSec": 29.522,
+          "endSec": 37.614,
+          "durationSec": 8.091
         },
         {
           "key": "s03_p01",
-          "subtitle": "内置鬼畜配音包 + 五声音阶连击音效 · 支持导入音频",
-          "highlight": "内置鬼畜配音包",
-          "startSec": 30.958,
-          "endSec": 36.041,
-          "durationSec": 5.083
+          "subtitle": "内置 20 条鬼畜配音包 · 支持导入自定义音频",
+          "highlight": "内置 20 条鬼畜配音包",
+          "startSec": 38.134,
+          "endSec": 42.872,
+          "durationSec": 4.738
         }
       ]
     },
     {
       "id": 4,
-      "code": "04 // CUSTOM GIF",
-      "title": "自定义图片 / 动态 GIF 角色上传",
-      "accent": "#f472b6",
-      "startSec": 36.841,
-      "endSec": 47.172,
-      "durationSec": 10.33,
+      "slug": "custom_gif",
+      "title": "透明图片 / 动态表情包一键上场",
+      "accent": "#fb7299",
+      "startSec": 43.721,
+      "endSec": 55.349,
+      "durationSec": 11.628,
+      "slamOffsetSec": 1.05,
       "phrases": [
         {
           "key": "s04_p00",
-          "subtitle": "拖入任意 PNG / 动态 GIF，一秒化身专属清点战神",
-          "highlight": "PNG / 动态 GIF",
-          "startSec": 37.091,
-          "endSec": 42.5,
-          "durationSec": 5.409
+          "subtitle": "拖入任意透明 PNG / 动态 GIF · 立刻化身清点战神",
+          "highlight": "透明 PNG / 动态 GIF",
+          "startSec": 43.961,
+          "endSec": 49.825,
+          "durationSec": 5.865
         },
         {
           "key": "s04_p01",
-          "subtitle": "动图原生逐帧流畅播放 · 四端本地持久化保存",
-          "highlight": "原生逐帧流畅播放",
-          "startSec": 42.62,
-          "endSec": 46.542,
-          "durationSec": 3.922
+          "subtitle": "动图原生逐帧播放 · 浏览器与桌面端全同步",
+          "highlight": "原生逐帧播放",
+          "startSec": 49.965,
+          "endSec": 54.695,
+          "durationSec": 4.729
         }
       ]
     },
     {
       "id": 5,
-      "code": "05 // CROSS-PLATFORM",
-      "title": "全平台覆盖 · 桌面端多轮滚轮追击",
+      "slug": "cross_platform",
+      "title": "全平台通杀 · 桌面多轮滚轮追击",
       "accent": "#38bdf8",
-      "startSec": 47.172,
-      "endSec": 62.285,
-      "durationSec": 15.113,
+      "startSec": 55.349,
+      "endSec": 71.163,
+      "durationSec": 15.814,
+      "slamOffsetSec": 0.55,
       "phrases": [
         {
           "key": "s05_p00",
-          "subtitle": "Chrome 扩展 + macOS 原生浮层 + Electron 跨平台桌面端",
-          "highlight": "macOS + Electron 桌面端",
-          "startSec": 47.422,
-          "endSec": 54.791,
-          "durationSec": 7.369
+          "subtitle": "Chrome 扩展 + macOS 原生 + Electron · 全平台通杀",
+          "highlight": "全平台通杀",
+          "startSec": 55.569,
+          "endSec": 63.922,
+          "durationSec": 8.353
         },
         {
           "key": "s05_p01",
-          "subtitle": "防误触红绿灯 · 多轮上下自动滚轮直到清零 · ESC 急停",
-          "highlight": "多轮上下自动滚轮",
-          "startSec": 54.931,
-          "endSec": 61.585,
-          "durationSec": 6.654
+          "subtitle": "防误触关闭键 · 多轮上下滚轮清零 · 按 ESC 急停",
+          "highlight": "多轮上下滚轮清零",
+          "startSec": 64.062,
+          "endSec": 70.326,
+          "durationSec": 6.264
         }
       ]
     },
     {
       "id": 6,
-      "code": "06 // OPEN SOURCE",
+      "slug": "finale",
       "title": "完全开源免费 · 强迫症彻底治愈",
-      "accent": "#34d399",
-      "startSec": 62.285,
-      "endSec": 70.774,
-      "durationSec": 8.49,
+      "accent": "#18a974",
+      "startSec": 71.163,
+      "endSec": 80.233,
+      "durationSec": 9.07,
+      "slamOffsetSec": 0.04,
       "phrases": [
         {
           "key": "s06_p00",
-          "subtitle": "GitHub 开源免费 · 点赞三连，一键治愈你的红点强迫症！",
+          "subtitle": "GitHub 开源免费 · 一键三连领走你的清点猫爹！",
           "highlight": "GitHub 开源免费",
-          "startSec": 62.535,
-          "endSec": 68.974,
-          "durationSec": 6.439
+          "startSec": 71.413,
+          "endSec": 78.125,
+          "durationSec": 6.713
         }
       ]
     }

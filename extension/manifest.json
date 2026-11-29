@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "红点终结者 RedDot Hunter — 哈基米一键清红点",
-  "version": "1.0.0",
-  "description": "强迫症福音！召唤哈基米(圆头耄耋)、乌萨奇、Doro、卡皮巴拉、奶龙破屏跃入，双向滚动追击并击碎全网页未读小红点。",
+  "name": "红点终结者 RedDot Hunter — 全平台一键动画清红点",
+  "version": "1.1.0",
+  "description": "专治强迫症！召唤哈基米(圆头耄耋)、乌萨奇、Doro、卡皮巴拉、奶龙或自定义 GIF 角色，带鬼畜配音破屏清除微信网页、B站、小红书、微博、钉钉、飞书、GitHub 等全网未读小红点。",
   "permissions": ["storage", "activeTab", "scripting"],
   "icons": {
     "16": "icons/icon16.png",

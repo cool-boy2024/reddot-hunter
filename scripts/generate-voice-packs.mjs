@@ -16,9 +16,17 @@ const outDir = path.join(rootDir, 'assets/voices');
 const tmpDir = path.join(outDir, '_tmp');
 fs.mkdirSync(tmpDir, { recursive: true });
 
-const EDGE_TTS_BIN = fs.existsSync('/Users/a1111/JJYB_venv/bin/edge-tts')
+const EDGE_TTS_BIN = fs.existsSync('/Users/a1111/.sound-skills/venv/bin/edge-tts')
+  ? '/Users/a1111/.sound-skills/venv/bin/edge-tts'
+  : fs.existsSync('/Users/a1111/JJYB_venv/bin/edge-tts')
   ? '/Users/a1111/JJYB_venv/bin/edge-tts'
   : 'edge-tts';
+
+const TTS_ENV = {
+  ...process.env,
+  HTTP_PROXY: process.env.HTTP_PROXY || 'http://127.0.0.1:7897',
+  HTTPS_PROXY: process.env.HTTPS_PROXY || 'http://127.0.0.1:7897'
+};
 
 const CLIPS = [
   // === 1. 哈基米 · 圆头耄耋 ===
@@ -246,7 +254,7 @@ function synthesizeRaw(clip, rawPath) {
           '--text', clip.text,
           '--write-media', rawPath
         ],
-        { stdio: 'pipe', timeout: 15000 }
+        { stdio: 'pipe', timeout: 20000, env: TTS_ENV }
       );
       if (fs.existsSync(rawPath) && fs.statSync(rawPath).size > 1200) {
         return { usedMac: false, pitchMul: 1.0 };

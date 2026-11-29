@@ -53,7 +53,31 @@
     { id: 'w12', name: '系统安全提醒', preview: '您已在 MacBook Pro 上登录桌面端', date: '两周前', unread: 1, color: '#475569', initials: '安' }
   ];
 
-  let currentScene = 'bilibili';
+  const MULTIAPP_ITEMS = [
+    // Scrolled ABOVE viewport
+    { id: 'ma_top1', name: '微信 · 文件传输助手提醒', preview: '[未读提醒] 刚刚同步了 3 份待查收文档', date: '刚刚', unread: 2, color: '#07c160', initials: '微' },
+    { id: 'ma_top2', name: '钉钉 · 项目审批通知', preview: '有 1 条新的流程待你确认，请及时查看', date: '2分钟前', unread: 1, color: '#2563eb', initials: '钉' },
+
+    // Visible cross-app notifications
+    { id: 'ma0', name: '微信 · 产品设计评审群 (62)', preview: '@所有人 下午 3 点在会议室过一版方案', date: '10:32', unread: 12, color: '#07c160', initials: '微' },
+    { id: 'ma1', name: '小红书 · 消息与赞藏', preview: '你的笔记刚收到 8 条新评论和 15 个赞', date: '10:18', unread: 8, color: '#ff2442', initials: '红' },
+    { id: 'ma2', name: 'B站 · 葡萄甜心', preview: '恭喜你捕捉到一只来自万能区的宝藏 UP 主...', date: '09:50', unread: 1, color: '#fb7299', initials: 'B' },
+    { id: 'ma3', name: '飞书 · 全员公告频道', preview: '[公告] 本周版本发布与排期同步表已更新', date: '昨天', unread: 3, color: '#00d6b9', initials: '飞' },
+    { id: 'ma4', name: '微博 · 互动消息', preview: '有人转发并评论了你昨晚的动态', date: '昨天', unread: 5, color: '#e6162d', initials: '博' },
+    { id: 'ma5', name: 'GitHub · Notifications', preview: 'PR #42 merged · 2 new review comments', date: '昨天', unread: 4, color: '#334155', initials: 'GH', selected: true },
+    { id: 'ma6', name: 'QQ · 摸鱼交流大群', preview: '[动画表情] 哈哈哈快看这个清红点插件', date: '星期五', unread: 26, color: '#0ea5e9', initials: 'QQ' },
+    { id: 'ma7', name: '钉钉 · 日报提醒', preview: '今日工作日报尚未提交，点击立即填写', date: '星期五', unread: 1, color: '#1d4ed8', initials: '钉' },
+    { id: 'ma8', name: 'Gmail · 订阅周刊', preview: 'Weekly Dev Digest: 12 new releases', date: '星期四', unread: 6, color: '#ea4335', initials: '邮' },
+    { id: 'ma9', name: '知乎 · 私信与邀请', preview: '邀请你回答「有哪些专治强迫症的神器？」', date: '星期三', unread: 2, color: '#0066ff', initials: '知' },
+
+    // Scrolled BELOW viewport
+    { id: 'ma_bot1', name: 'Slack · #engineering-alerts', preview: 'Build #1084 passed all checks in 42s', date: '星期二', unread: 3, color: '#611f69', initials: 'SL' },
+    { id: 'ma_bot2', name: 'Discord · Indie Devs', preview: 'New release showcase channel unlocked!', date: '星期一', unread: 9, color: '#5865f2', initials: 'DC' },
+    { id: 'ma_bot3', name: 'B站 · 猫行长', preview: '恭喜你又发现了一个宝藏 UP 主 [脸红]', date: '上周', unread: 1, color: '#ca8a04', initials: '猫' },
+    { id: 'ma_bot4', name: '强迫症治愈联盟', preview: '最后一条未读！干掉它就彻底清爽了！', date: '上周', unread: 1, color: '#ec4899', initials: '治' }
+  ];
+
+  let currentScene = 'multiapp';
   let items = [];
   let selectedCharId = 'hakimi';
   let tabReplyUnread = 2;
@@ -119,7 +143,7 @@
   }
 
   function cloneSceneItems(scene) {
-    const src = scene === 'wechat' ? WECHAT_ITEMS : BILIBILI_ITEMS;
+    const src = scene === 'multiapp' ? MULTIAPP_ITEMS : scene === 'wechat' ? WECHAT_ITEMS : BILIBILI_ITEMS;
     return src.map((x) => ({ ...x }));
   }
 
@@ -165,7 +189,7 @@
     }
 
     requestAnimationFrame(() => {
-      chatListEl.scrollTop = currentScene === 'bilibili' ? 148 : 96;
+      chatListEl.scrollTop = currentScene === 'bilibili' ? 148 : currentScene === 'multiapp' ? 148 : 96;
       updateCounters();
     });
   }
@@ -502,8 +526,10 @@
       currentScene = tab.getAttribute('data-scene');
       const shell = document.querySelector('.app-shell');
       shell.classList.toggle('theme-wechat', currentScene === 'wechat');
-      document.querySelector('.bili-logo').textContent = currentScene === 'wechat' ? 'WeChat 桌面端' : 'bilibili';
-      document.getElementById('drawer-title').textContent = currentScene === 'wechat' ? '聊天' : '消息';
+      document.querySelector('.bili-logo').textContent =
+        currentScene === 'multiapp' ? 'All Apps' : currentScene === 'wechat' ? 'WeChat 桌面端' : 'bilibili';
+      document.getElementById('drawer-title').textContent =
+        currentScene === 'multiapp' ? '全平台消息' : currentScene === 'wechat' ? '聊天' : '消息';
       resetAllDots();
     });
   });

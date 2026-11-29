@@ -3,6 +3,7 @@ node_modules/
 desktop/macos/RedDotHunter.app/
 desktop/electron/node_modules/
 promo-video/audio/
+promo-video/captures/
 promo-video/out/
 promo-video/*.mp4
 promo-video/*.mov
@@ -10,4 +11,6 @@ promo-video/frames/
 promo-video/preview_frames/
 promo-video/verify_frames/
 promo-video/.chrome-render-profile/
+promo-video/.chrome-v2-profile/
+promo-video/.chrome-cap-profile/
 assets/voices/_tmp/

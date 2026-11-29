@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>RedDot Hunter v2 — Cinema Shotcraft Stage (1920x1080 @ 60fps)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1920px; height: 1080px; overflow: hidden; background: #101115; }
+    #stage { display: block; width: 1920px; height: 1080px; }
+  </style>
+</head>
+<body>
+  <canvas id="stage" width="1920" height="1080"></canvas>
+  <script src="/core/characters.js"></script>
+  <script>
+  (function () {
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const W = 1920;
+    const H = 1080;
+    const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
+    const MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
+    const CHARS = window.RedDotHunterCore.CHARACTERS;
+
+    // 100% Deterministic Mulberry32 PRNG (Zero Math.random / Zero Date.now)
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+    const easeInOutCubic = (t) => {
+      const x = clamp(t, 0, 1);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+    const springOvershoot = (t) => {
+      const x = clamp(t, 0, 1);
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      return 1 - Math.exp(-7.2 * x) * Math.cos(13.5 * x);
+    };
+
+    function hexToRgba(hex, a) {
+      const h = hex.replace('#', '');
+      const n = parseInt(h, 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+    }
+
+    // Pre-bake quiet graphite dark studio & warm archival paper backgrounds with micro-grain (zero H.264 banding!)
+    function createSurfaceCache(bgHex, gridColor, grainColor) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      g.fillStyle = bgHex;
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = gridColor;
+      g.lineWidth = 1;
+      for (let x = 0; x <= W; x += 96) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+      for (let y = 0; y <= H; y += 96) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      const rand = mulberry32(bgHex === '#101115' ? 771122 : 993344);
+      g.fillStyle = grainColor;
+      for (let i = 0; i < 8000; i++) g.fillRect(Math.floor(rand() * W), Math.floor(rand() * H), 2, 2);
+      return c;
+    }
+
+    const darkBg = createSurfaceCache('#101115', 'rgba(255,255,255,0.028)', 'rgba(255,255,255,0.016)');
+    const paperBg = createSurfaceCache('#f5f1ea', 'rgba(23,20,18,0.04)', 'rgba(23,20,18,0.016)');
+
+    // Deterministic ballistic shatter particle specs
+    function makeShatter(seed, count = 28) {
+      const rand = mulberry32(seed);
+      const pal = ['#f24848', '#fb7299', '#f59e0b', '#fef08a', '#f8fafc'];
+      return Array.from({ length: count }, (_, i) => {
+        const ang = (Math.PI * 2 * i) / count + (rand() - 0.5) * 0.45;
+        const spd = 260 + rand() * 620;
+        return {
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 160,
+          size: 7 + rand() * 12,
+          rot0: rand() * Math.PI * 2,
+          vrot: (rand() - 0.5) * 15,
+          color: pal[i % pal.length],
+          star: i % 3 === 0
+        };
+      });
+    }
+    const SHATTERS = Array.from({ length: 16 }, (_, i) => makeShatter(2026 + i * 131, 28));
+
+    let TIMELINE = null;
+    const IMGS = {};
+
+    function loadImg(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Failed to load ' + url));
+        img.src = url;
+      });
+    }
+
+    // =========================================================================
+    // CINEMA HELPERS (unslop + ai-explainer-cinema + #15 Variety Captions)
+    // =========================================================================
+    function drawDarkStudio(accent, bx = 960, by = 480, alpha = 0.14) {
+      ctx.drawImage(darkBg, 0, 0);
+      // Localized warm focal lighting only (zero full-screen dark gradient banding!)
+      const rg = ctx.createRadialGradient(bx, by, 40, bx, by, 680);
+      rg.addColorStop(0, hexToRgba(accent, alpha));
+      rg.addColorStop(1, hexToRgba(accent, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle Leica vignette
+      const vig = ctx.createRadialGradient(W / 2, H / 2, 520, W / 2, H / 2, 1180);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawDatumCrosshair(x, y, size = 14, color = 'rgba(251,114,153,0.45)') {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - size, y); ctx.lineTo(x + size, y);
+      ctx.moveTo(x, y - size); ctx.lineTo(x, y + size);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFramedCapture(img, x, y, w, h, radius = 22, borderCol = 'rgba(255,255,255,0.14)', shadowAlpha = 0.55) {
+      ctx.save();
+      ctx.shadowColor = `rgba(0,0,0,${shadowAlpha})`;
+      ctx.shadowBlur = 46;
+      ctx.shadowOffsetY = 22;
+      ctx.fillStyle = '#1b1d22';
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.clip();
+      if (img) {
+        // Aspect-cover crisp downsampling from 2x Retina source (Q2!)
+        const ir = img.width / img.height;
+        const tr = w / h;
+        let dw = w, dh = h, dx = x, dy = y;
+        if (ir > tr) {
+          dh = h; dw = h * ir; dx = x - (dw - w) / 2;
+        } else {
+          dw = w; dh = w / ir; dy = y;
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawVarietyCaption(text, x, y, size, fillColor, rot = 0, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+      ctx.font = `900 ${size}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      ctx.fillStyle = '#090a0d';
+      ctx.fillText(text, 6, 8);
+      ctx.strokeStyle = '#101115';
+      ctx.lineWidth = Math.max(11, size * 0.22);
+      ctx.strokeText(text, 0, 0);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = Math.max(5.5, size * 0.11);
+      ctx.strokeText(text, 0, 0);
+      ctx.fillStyle = fillColor;
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    }
+
+    // Frameless Bilibili Cinema Subtitles (ai-explainer-cinema Law #1 + Q11 >= 58px!)
+    function drawFramelessSubtitle(t, scene, isLightBg = false) {
+      const ph = (scene.phrases || []).find((p) => t >= p.startSec - 0.06 && t <= p.endSec + 0.14);
+      if (!ph) return;
+      const enter = easeOutCubic((t - (ph.startSec - 0.06)) / 0.16);
+      const exit = t > ph.endSec ? 1 - easeOutCubic((t - ph.endSec) / 0.14) : 1;
+      const alpha = clamp(enter * exit, 0, 1);
+      const dy = (1 - enter) * 14;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(W / 2, H - 72 + dy);
+      ctx.transform(1, 0, -0.09, 1, 0, 0); // subtle editorial skewX(-5deg)
+
+      const text = ph.subtitle;
+      const hl = ph.highlight || '';
+      ctx.font = `800 56px ${FONT}`;
+      const totalW = ctx.measureText(text).width;
+      const sx = -totalW / 2;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+
+      const strokeCol = isLightBg ? 'rgba(245,241,234,0.92)' : 'rgba(10,11,15,0.92)';
+      const mainCol = isLightBg ? '#161412' : '#f8fafc';
+      const hlCol = isLightBg ? '#d6336c' : '#fde047';
+
+      function paintSeg(str, ox, col) {
+        if (!str) return;
+        ctx.shadowColor = isLightBg ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 4;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 10;
+        ctx.strokeText(str, ox, 0);
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.fillStyle = col;
+        ctx.fillText(str, ox, 0);
+      }
+
+      const hi = hl ? text.indexOf(hl) : -1;
+      if (hi >= 0) {
+        const a = text.slice(0, hi);
+        const b = text.slice(hi, hi + hl.length);
+        const c = text.slice(hi + hl.length);
+        const wa = ctx.measureText(a).width;
+        const wb = ctx.measureText(b).width;
+        paintSeg(a, sx, mainCol);
+        paintSeg(b, sx + wa, hlCol);
+        paintSeg(c, sx + wa + wb, mainCol);
+      } else {
+        paintSeg(text, sx, mainCol);
+      }
+      ctx.restore();
+    }
+
+    function drawRedDot(x, y, text, r = 22, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      const s = String(text);
+      const w = s.length >= 2 ? Math.max(r * 2.3, s.length * r * 0.72 + r) : r * 2;
+      const h = r * 2;
+      ctx.fillStyle = '#f24848';
+      ctx.shadowColor = 'rgba(242,72,72,0.52)';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(r * 1.12)}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(s, 0, 1);
+      ctx.restore();
+    }
+
+    function drawStar(cx, cy, spikes, or, ir) {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - or);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * or, cy + Math.sin(rot) * or);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * ir, cy + Math.sin(rot) * ir);
+        rot += step;
+      }
+      ctx.closePath();
+    }
+
+    function drawShatter(cx, cy, dt, specIdx = 0, accent = '#f59e0b') {
+      if (dt < 0 || dt > 0.76) return;
+      const p = dt / 0.76;
+      const spec = SHATTERS[specIdx % SHATTERS.length];
+      if (dt < 0.35) {
+        const rp = dt / 0.35;
+        ctx.save();
+        ctx.globalAlpha = 1 - rp;
+        ctx.strokeStyle = '#f24848';
+        ctx.lineWidth = 9 * (1 - rp * 0.7);
+        ctx.beginPath(); ctx.arc(cx, cy, 16 + easeOutCubic(rp) * 140, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 4.5 * (1 - rp * 0.7);
+        ctx.beginPath(); ctx.arc(cx, cy, 8 + easeOutCubic(rp) * 90, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      for (const s of spec) {
+        const px = cx + s.vx * dt * 0.88;
+        const py = cy + s.vy * dt + 0.5 * 1050 * dt * dt;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(s.rot0 + s.vrot * dt);
+        ctx.globalAlpha = clamp(1 - p * 1.15, 0, 1);
+        ctx.fillStyle = s.color;
+        if (s.star) { drawStar(0, 0, 4, s.size, s.size * 0.42); ctx.fill(); }
+        else { ctx.beginPath(); ctx.roundRect(-s.size / 2, -s.size / 2, s.size, s.size * 0.72, 2); ctx.fill(); }
+        ctx.restore();
+      }
+    }
+
+    function drawSonicWaves(fx, fy, ang, dt, col = '#f59e0b') {
+      if (dt < 0 || dt > 0.46) return;
+      for (let i = 0; i < 4; i++) {
+        const ip = clamp((dt - i * 0.04) / 0.36, 0, 1);
+        if (ip <= 0) continue;
+        const dist = 36 + i * 44 + ip * 135;
+        ctx.save();
+        ctx.globalAlpha = 1 - ip;
+        ctx.strokeStyle = i % 2 === 0 ? col : '#fef08a';
+        ctx.lineWidth = (10 - i * 1.4) * (1 - ip * 0.45);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(fx + Math.cos(ang) * dist, fy + Math.sin(ang) * dist, 34 + ip * 92, ang - 0.72, ang + 0.72);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawClawArcs(x, y, dt) {
+      if (dt < 0 || dt > 0.32) return;
+      const p = dt / 0.32;
+      for (let i = -1; i <= 1; i++) {
+        ctx.save();
+        ctx.translate(x + i * 22, y + i * 16);
+        ctx.rotate(-0.62);
+        ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = i === 0 ? '#ffffff' : '#fbbf24';
+        const half = 68 * Math.min(1, p * 3.5);
+        const thick = 10 * (1 - p * 0.7);
+        ctx.beginPath();
+        ctx.moveTo(-half, 0);
+        ctx.quadraticCurveTo(0, -thick, half, 0);
+        ctx.quadraticCurveTo(0, thick, -half, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawCustomGifSticker(cx, cy, t, scale = 1) {
+      const frame = Math.floor(t * 8) % 4;
+      const bob = [0, -8, -3, 4][frame];
+      ctx.save();
+      ctx.translate(cx, cy + bob);
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#20222b';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 6;
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 24;
+      ctx.beginPath(); ctx.roundRect(-64, -64, 128, 128, 26); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fcd34d';
+      ctx.beginPath(); ctx.arc(0, 5, 40, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-32, -14); ctx.lineTo(-24, -46); ctx.lineTo(-6, -24); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(32, -14); ctx.lineTo(24, -46); ctx.lineTo(6, -24); ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-30, -9 + (frame % 2) * 2, 26, 15, 4);
+      ctx.roundRect(4, -9 + (frame % 2) * 2, 26, 15, 4);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-26 + frame * 4, -6, 7, 4);
+      ctx.fillRect(8 + frame * 4, -6, 7, 4);
+
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 15, 11, 0.12, Math.PI - 0.12); ctx.stroke();
+
+      ctx.fillStyle = '#fb7299';
+      ctx.beginPath(); ctx.roundRect(14, -56, 44, 24, 7); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 14px ${MONO}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('GIF', 36, -44);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SHOT 1 — MULTI-APP RED-DOT CHAOS -> HAKIMI SMASH SLAM #1 -> BRAND HOLD
+    // =========================================================================
+    function renderShot1(lt, dur, gt, sc) {
+      const slamT = sc.slamOffsetSec || dur * 0.72;
+      const post = lt - slamT;
+      // Only brief controlled impact recoil right on SLAM #1 (Q3/R4 compliant!)
+      const recoil = post >= 0 && post < 0.24 ? Math.sin(post * 92) * 10 * (1 - post / 0.24) : 0;
+
+      drawDarkStudio(post >= 0 ? '#f59e0b' : '#f24848', 960, 480, post >= 0 ? 0.20 : 0.16);
+      drawDatumCrosshair(84, 74);
+      drawDatumCrosshair(W - 84, 74);
+
+      ctx.save();
+      ctx.translate(recoil, recoil * 0.5);
+
+      // 3 REAL 2x captured multi-app drawers fanned in 2.5D studio depth!
+      const spread = post >= 0 ? easeOutQuart(post / 0.55) : 0;
+      const introP = easeOutCubic(lt / 0.65);
+
+      // Left background window: WeChat real capture
+      ctx.save();
+      ctx.globalAlpha = lerp(0.72, 0.24, spread) * introP;
+      ctx.translate(lerp(360, 110, spread), 520);
+      ctx.rotate(lerp(-0.08, -0.14, spread));
+      drawFramedCapture(IMGS.wechat, -210, -340, 420, 680, 20, 'rgba(255,255,255,0.1)', 0.45);
+      ctx.restore();
+
+      // Right background window: Bilibili real capture
+      ctx.save();
+      ctx.globalAlpha = lerp(0.72, 0.24, spread) * introP;
+      ctx.translate(lerp(1560, 1810, spread), 520);
+      ctx.rotate(lerp(0.08, 0.14, spread));
+      drawFramedCapture(IMGS.bilibili, -210, -340, 420, 680, 20, 'rgba(255,255,255,0.1)', 0.45);
+      ctx.restore();
+
+      if (post < 0) {
+        // Center hero window: Real All-Apps drawer pulsing with multi-app red badges!
+        const pushScale = 1 + clamp(lt / slamT, 0, 1) * 0.08;
+        ctx.save();
+        ctx.translate(W / 2, 480);
+        ctx.scale(pushScale, pushScale);
+        drawFramedCapture(IMGS.multiapp, -245, -365, 490, 730, 22, 'rgba(242,72,72,0.45)', 0.65);
+        ctx.restore();
+
+        // Orbiting Multi-App Crisis Pills ("微信 99+", "钉钉 18", "小红书 26", "B站 17", "微博 12", "GitHub 9")
+        const apps = [
+          { label: '微信', count: '99+', col: '#07c160', x: 480, y: 270 },
+          { label: '钉钉', count: '18', col: '#2563eb', x: 1440, y: 265 },
+          { label: '小红书', count: '26', col: '#ff2442', x: 430, y: 520 },
+          { label: 'B站', count: '17', col: '#fb7299', x: 1490, y: 515 },
+          { label: '微博', count: '12', col: '#e6162d', x: 520, y: 745 },
+          { label: 'GitHub', count: '9', col: '#475569', x: 1400, y: 740 }
+        ];
+        apps.forEach((a, i) => {
+          const ap = springOvershoot((lt - 0.15 - i * 0.10) / 0.45);
+          const floatY = Math.sin(gt * 3.5 + i * 1.1) * 8;
+          ctx.save();
+          ctx.translate(a.x, a.y + floatY + (1 - ap) * 40);
+          ctx.scale(ap, ap);
+          ctx.fillStyle = 'rgba(22, 24, 31, 0.94)';
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-115, -34, 230, 68, 18); ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = a.col;
+          ctx.beginPath(); ctx.arc(-74, 0, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = `800 30px ${FONT}`;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(a.label, -44, 1);
+
+          drawRedDot(108, -26, a.count, 22, 1 + Math.sin(gt * 7 + i) * 0.08);
+          ctx.restore();
+        });
+
+        // Giant oppressive 99+ heartbeat over center
+        const beat = 1 + Math.pow(Math.abs(Math.sin(lt * 5.8)), 4) * 0.15;
+        drawRedDot(W / 2, 465, '99+', 72, beat * easeOutCubic(lt / 0.4));
+      } else {
+        // SLAM #1: Shatter 99+ + Clean Brand Wordmark Hold (>= 1.0s R1!)
+        drawShatter(W / 2, 465, post, 0, '#f59e0b');
+        drawSonicWaves(680, 480, -0.05, post, '#f59e0b');
+
+        const brandP = springOvershoot((post - 0.08) / 0.45);
+        drawVarietyCaption('红点终结者', 1120, 415, 114, '#fb7299', -0.015, brandP);
+
+        ctx.save();
+        ctx.globalAlpha = easeOutCubic((post - 0.14) / 0.30);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `800 46px ${MONO}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('RedDot Hunter', 1120, 526);
+        ctx.fillStyle = '#fde047';
+        ctx.font = `800 36px ${FONT}`;
+        ctx.fillText('全平台软件 & 网页 · 哈基米一键清零', 1120, 600);
+        ctx.restore();
+      }
+
+      // Hakimi rockets in from OUTSIDE left edge right into SLAM #1!
+      const leapStart = slamT - 0.34;
+      if (lt >= leapStart) {
+        const lp = clamp((lt - leapStart) / 0.34, 0, 1);
+        const hx = lp < 1 ? lerp(-160, 600, easeOutQuart(lp)) : 600;
+        const hy = lp < 1 ? lerp(280, 505, lp) - Math.sin(lp * Math.PI) * 190 : 505 + Math.sin(post * 6) * 5;
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.scale(3.9, 3.9);
+        CHARS.hakimi.draw(ctx, {
+          time: gt,
+          facing: 1,
+          scaleX: lp < 1 ? 1.18 : 1,
+          scaleY: lp < 1 ? 0.85 : 1,
+          action: post >= 0 && post < 0.72 ? 'attack' : 'dash',
+          moveKey: 'hiss',
+          actionProgress: clamp(post / 0.55, 0, 1)
+        });
+        ctx.restore();
+
+        if (post >= 0 && post < 1.35) {
+          drawVarietyCaption('哈——!!', hx - 10, hy - 185, 72, '#fde047', -0.08, springOvershoot(post / 0.22));
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SHOT 2 — REAL 2x CAPTURE + 2.5D PAGECAM FOLLOW + DIAGONAL BEFORE/AFTER WIPE
+    // =========================================================================
+    function renderShot2(lt, dur, gt, sc) {
+      const wipeStart = sc.slamOffsetSec || dur * 0.76;
+      const wipeP = easeInOutCubic((lt - wipeStart) / 0.92);
+      const isCleanDone = wipeP > 0.85;
+
+      drawDarkStudio(isCleanDone ? '#18a974' : '#f59e0b', 640, 500, 0.16);
+
+      // 8 sequential attacks matched pixel-precisely to real captured All-Apps drawer rows!
+      const rowTargets = [
+        { y: 278, name: '微信 · 评审群', move: 'hiss', dir: '当前屏锁敌' },
+        { y: 372, name: '小红书 · 赞藏', move: 'claw', dir: '当前屏锁敌' },
+        { y: 465, name: 'B站 · 葡萄甜心', move: 'pounce', dir: '当前屏锁敌' },
+        { y: 196, name: '↑ 微信/钉钉顶部隐藏', move: 'hiss', dir: '↑ 向上滚轮追击' },
+        { y: 558, name: '飞书 · 全员公告', move: 'claw', dir: '↓ 向下滚轮扫荡' },
+        { y: 650, name: '微博 · 互动消息', move: 'pounce', dir: '↓ 向下滚轮扫荡' },
+        { y: 742, name: 'GitHub · PR #42', move: 'hiss', dir: '↓ 向下滚轮扫荡' },
+        { y: 834, name: 'QQ · 摸鱼交流大群', move: 'claw', dir: '↓ 扫荡清零中' }
+      ];
+
+      const huntEnd = wipeStart - 0.15;
+      const slotDur = (huntEnd - 0.45) / rowTargets.length;
+      const stepIdx = Math.floor(clamp((lt - 0.45) / slotDur, -1, rowTargets.length));
+      const stepDt = lt - (0.45 + stepIdx * slotDur);
+
+      // Smooth PageCam macro framing (steady camera, gentle focus follow — zero jitter Q3!)
+      const camZoom = lerp(1.06, 1.0, wipeP);
+      const panelW = 540;
+      const panelH = 820;
+      const panelX = 165;
+      const panelY = 92;
+
+      ctx.save();
+      ctx.translate(panelX + panelW / 2, panelY + panelH / 2);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-(panelX + panelW / 2), -(panelY + panelH / 2));
+
+      // Draw REAL 2x captured BEFORE state (All-Apps unread)
+      drawFramedCapture(IMGS.multiapp, panelX, panelY, panelW, panelH, 24, 'rgba(255,255,255,0.16)', 0.6);
+
+      // Cover already-shattered red dot positions cleanly during live hunt
+      if (wipeP < 0.02) {
+        for (let i = 0; i < Math.min(rowTargets.length, stepIdx + (stepDt > slotDur * 0.42 ? 1 : 0)); i++) {
+          if (rowTargets[i].y < 230) continue; // top hidden row sits above viewport
+          ctx.fillStyle = rowTargets[i].y === 742 ? '#34363b' : '#212225';
+          ctx.beginPath();
+          ctx.roundRect(panelX + panelW - 76, rowTargets[i].y - 22, 60, 44, 12);
+          ctx.fill();
+        }
+      }
+
+      // DIAGONAL BEFORE / AFTER SCRUB WIPE (video-shotcraft before-after-slider-scrub!)
+      if (wipeP > 0) {
+        const cutX = lerp(panelX - 180, panelX + panelW + 220, wipeP);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(panelX - 40, panelY - 20);
+        ctx.lineTo(cutX, panelY - 20);
+        ctx.lineTo(cutX - 180, panelY + panelH + 20);
+        ctx.lineTo(panelX - 40, panelY + panelH + 20);
+        ctx.closePath();
+        ctx.clip();
+        drawFramedCapture(IMGS.clean, panelX, panelY, panelW, panelH, 24, '#18a974', 0);
+        ctx.restore();
+
+        // Razor-crisp 15° diagonal hairline divider
+        if (wipeP < 0.99) {
+          ctx.save();
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 4;
+          ctx.shadowColor = 'rgba(255,255,255,0.8)';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.moveTo(cutX, panelY - 12);
+          ctx.lineTo(cutX - 180, panelY + panelH + 12);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+
+      // Right Editorial Proof Panel (Clean unslop hierarchy, ALL text >= 32px Q11!)
+      const rx = 815;
+      const clearedCount = wipeP > 0.5 ? 19 : clamp(Math.floor(clamp((lt - 0.45) / slotDur, 0, 8) * 2.2), 0, 17);
+      const rem = Math.max(0, 19 - clearedCount);
+      const curTarget = rowTargets[clamp(stepIdx, 0, rowTargets.length - 1)];
+
+      ctx.save();
+      // Quiet accent status tag (no screaming emoji clutter!)
+      ctx.fillStyle = rem === 0 ? 'rgba(24,169,116,0.16)' : 'rgba(245,158,11,0.14)';
+      ctx.strokeStyle = rem === 0 ? '#18a974' : 'rgba(245,158,11,0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(rx, 118, 955, 68, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = rem === 0 ? '#6ee7b7' : '#fde68a';
+      ctx.font = `800 32px ${FONT}`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(rem === 0 ? '✓  全平台未读清零 · 强迫症彻底治愈' : `${curTarget.dir}  ·  正在清除「${curTarget.name}」`, rx + 28, 153);
+
+      // Giant tabular countdown (99+ / 19 -> 0)
+      ctx.fillStyle = '#181a20';
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(rx, 218, 955, 310, 26); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `600 32px ${FONT}`;
+      ctx.fillText('跨应用剩余未读红点', rx + 42, 276);
+
+      ctx.fillStyle = rem === 0 ? '#18a974' : '#f24848';
+      ctx.font = `900 176px ${MONO}`;
+      ctx.fillText(String(rem), rx + 42, 412);
+
+      // Side-by-side 3-combo state readout (large >= 32px!)
+      const activeMove = curTarget.move;
+      const moveItems = [
+        { k: 'hiss', n: '01  究极哈气音波' },
+        { k: 'claw', n: '02  无影猫猫连环爪' },
+        { k: 'pounce', n: '03  战神飞扑压顶' }
+      ];
+      moveItems.forEach((m, i) => {
+        const on = rem > 0 && activeMove === m.k;
+        const my = 266 + i * 76;
+        ctx.fillStyle = on ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.03)';
+        ctx.strokeStyle = on ? '#f59e0b' : 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = on ? 2.5 : 1.5;
+        ctx.beginPath(); ctx.roundRect(rx + 420, my, 495, 62, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = on ? '#fde047' : '#cbd5e1';
+        ctx.font = `800 32px ${FONT}`;
+        ctx.fillText(m.n, rx + 448, my + 32);
+      });
+
+      // Bottom clean bi-directional route strip
+      ctx.fillStyle = '#181a20';
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(rx, 560, 955, 310, 26); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 38px ${FONT}`;
+      ctx.fillText('智能双向滚轮巡航逻辑', rx + 42, 622);
+
+      const flow = [
+        { k: '当前屏', s: '就近连招', act: stepIdx < 3 && rem > 0 },
+        { k: '↑ 往上追', s: '顶部隐藏未读', act: stepIdx === 3 && rem > 0 },
+        { k: '↓ 往下扫', s: '到底清至 0', act: stepIdx >= 4 || rem === 0 }
+      ];
+      flow.forEach((f, i) => {
+        const fx = rx + 42 + i * 304;
+        ctx.fillStyle = f.act ? 'rgba(251,114,153,0.16)' : '#121318';
+        ctx.strokeStyle = f.act ? '#fb7299' : 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = f.act ? 2.5 : 1.5;
+        ctx.beginPath(); ctx.roundRect(fx, 672, 274, 162, 18); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = f.act ? '#fda4af' : '#f8fafc';
+        ctx.font = `900 36px ${FONT}`;
+        ctx.fillText(f.k, fx + 24, 732);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `600 28px ${FONT}`;
+        ctx.fillText(f.s, fx + 24, 790);
+      });
+      ctx.restore();
+
+      // Animate Hakimi physically leaping along the REAL captured app rows!
+      if (stepIdx >= 0 && stepIdx < rowTargets.length && wipeP < 0.08) {
+        const curY = rowTargets[stepIdx].y;
+        const prevY = stepIdx > 0 ? rowTargets[stepIdx - 1].y : 140;
+        const jp = clamp(stepDt / (slotDur * 0.36), 0, 1);
+        const hx = panelX + panelW - 180;
+        const hy = lerp(prevY, curY, easeOutCubic(jp)) - Math.sin(jp * Math.PI) * 52;
+        const bx = panelX + panelW - 48;
+        const atkDt = stepDt - slotDur * 0.40;
+
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.scale(2.45, 2.45);
+        CHARS.hakimi.draw(ctx, {
+          time: gt,
+          facing: 1,
+          scaleX: atkDt >= 0 && atkDt < 0.22 ? 1.16 : 1,
+          scaleY: atkDt >= 0 && atkDt < 0.22 ? 0.86 : 1,
+          action: atkDt >= 0 ? 'attack' : 'dash',
+          moveKey: curTarget.move,
+          actionProgress: clamp(atkDt / (slotDur * 0.45), 0, 1)
+        });
+        ctx.restore();
+
+        if (atkDt >= 0) {
+          if (curTarget.move === 'hiss') drawSonicWaves(hx + 40, hy - 4, 0, atkDt, '#f59e0b');
+          else if (curTarget.move === 'claw') drawClawArcs(bx, curY, atkDt);
+          drawShatter(bx, curY, atkDt, stepIdx, '#f59e0b');
+          drawVarietyCaption(`${stepIdx + 1}连清!`, bx + 16, curY - 56, 40, '#fde047', -0.06, springOvershoot(atkDt / 0.18));
+        }
+      } else if (isCleanDone) {
+        ctx.save();
+        ctx.translate(panelX + panelW / 2, panelY + panelH / 2 + 20);
+        ctx.scale(3.4, 3.4);
+        CHARS.hakimi.draw(ctx, { time: gt, facing: 1, scaleX: 1, scaleY: 1, action: 'victory', moveKey: 'hiss', actionProgress: 0 });
+        ctx.restore();
+        drawVarietyCaption('全部清零 ✓', panelX + panelW / 2, panelY + 250, 62, '#18a974', -0.02, 1);
+      }
+    }
+
+    // =========================================================================
+    // SHOT 3 — 5-CHARACTER 3D PHYSICAL CARD FLIP (card-flip-reveal) + VOICE WAVE
+    // =========================================================================
+    function renderShot3(lt, dur, gt) {
+      drawDarkStudio('#facc15', 960, 440, 0.15);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `900 72px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('五大热梗战队 · 自带鬼畜配音包', W / 2, 128);
+
+      const roster = [
+        { id: 'hakimi', name: '哈基米', tag: '哈——!!', move: 'hiss', col: '#f59e0b' },
+        { id: 'usagi', name: '乌萨奇', tag: '呀哈!!', move: 'yaha_smash', col: '#facc15' },
+        { id: 'doro', name: 'Doro', tag: '物理超度!', move: 'blaster', col: '#fb7299' },
+        { id: 'capybara', name: '卡皮巴拉', tag: '情绪稳定', move: 'orange_drop', col: '#18a974' },
+        { id: 'nailoong', name: '奶龙', tag: '我是奶龙!', move: 'laugh_wave', col: '#fbbf24' }
+      ];
+
+      const cardW = 336;
+      const gap = 24;
+      const sx = (W - (5 * cardW + 4 * gap)) / 2;
+      const spotIdx = Math.floor(clamp((lt - 1.9) / ((dur - 2.3) / 5), 0, 4));
+
+      roster.forEach((r, i) => {
+        // Staggered 3D Y-flip with anticipation (-10° -> 180°)!
+        const flipStart = 0.25 + i * 0.34;
+        const fp = clamp((lt - flipStart) / 0.56, 0, 1);
+        let angleDeg = 0;
+        if (fp < 0.18) {
+          angleDeg = lerp(0, -12, fp / 0.18);
+        } else {
+          angleDeg = lerp(-12, 180, easeOutCubic((fp - 0.18) / 0.82));
+        }
+        const rad = (angleDeg * Math.PI) / 180;
+        const cosA = Math.cos(rad);
+        const showFront = angleDeg >= 90;
+        const scaleX = Math.max(0.03, Math.abs(cosA));
+        const isSpot = showFront && i === spotIdx;
+
+        const cx = sx + i * (cardW + gap) + cardW / 2;
+        const cy = 468 - (isSpot ? 22 : 0);
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scaleX, 1);
+
+        if (!showFront) {
+          // Matte dark back face with architectural index numeral
+          ctx.fillStyle = '#181a21';
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-cardW / 2, -238, cardW, 476, 26); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.font = `900 96px ${MONO}`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(`0${i + 1}`, 0, 0);
+        } else {
+          // Front face with cosine shading & crisp specular sheen!
+          ctx.fillStyle = isSpot ? '#222530' : '#191b22';
+          ctx.strokeStyle = isSpot ? r.col : 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = isSpot ? 4 : 2;
+          ctx.shadowColor = isSpot ? hexToRgba(r.col, 0.32) : 'rgba(0,0,0,0.4)';
+          ctx.shadowBlur = isSpot ? 36 : 18;
+          ctx.beginPath(); ctx.roundRect(-cardW / 2, -238, cardW, 476, 26); ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.stroke();
+
+          // Live vector character rig
+          ctx.save();
+          ctx.translate(0, -45);
+          ctx.scale(isSpot ? 3.25 : 2.75, isSpot ? 3.25 : 2.75);
+          CHARS[r.id].draw(ctx, {
+            time: gt + i * 0.6,
+            facing: 1,
+            scaleX: 1,
+            scaleY: 1,
+            action: isSpot ? 'attack' : 'idle',
+            moveKey: r.move,
+            actionProgress: (gt * 1.9) % 1
+          });
+          ctx.restore();
+
+          // Name (>= 38px) & Variety callout pill
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = `900 40px ${FONT}`;
+          ctx.fillText(r.name, 0, 114);
+
+          ctx.fillStyle = hexToRgba(r.col, isSpot ? 0.22 : 0.12);
+          ctx.beginPath(); ctx.roundRect(-132, 152, 264, 58, 16); ctx.fill();
+          ctx.fillStyle = isSpot ? '#fef08a' : r.col;
+          ctx.font = `800 32px ${FONT}`;
+          ctx.fillText(r.tag, 0, 183);
+        }
+        ctx.restore();
+      });
+
+      // Sleek Live Kichiku Audio Spectrum Strip (above frameless subtitles)
+      ctx.save();
+      ctx.fillStyle = '#181a21';
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(180, 760, 1560, 126, 22); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = `800 34px ${FONT}`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(`鬼畜配音包已激活 · ${roster[spotIdx].name}「${roster[spotIdx].tag}」`, 228, 823);
+
+      // 36-bar reactive spectrum synchronized to 129 BPM!
+      const beatPulse = Math.pow(Math.abs(Math.sin(gt * Math.PI * (129 / 60))), 2);
+      for (let b = 0; b < 34; b++) {
+        const h = 16 + (0.28 + 0.72 * beatPulse) * Math.abs(Math.sin(gt * 9.5 + b * 0.5)) * 68;
+        ctx.fillStyle = b % 3 === 0 ? roster[spotIdx].col : '#fb7299';
+        ctx.beginPath(); ctx.roundRect(1135 + b * 17, 823 - h / 2, 10, h, 5); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SHOT 4 — WARM ARCHIVAL PAPER CONTRAST + REAL 2x UPLOAD UI + GIF DROP-IN (SLAM #2)
+    // =========================================================================
+    function renderShot4(lt, dur, gt, sc) {
+      // Unslop Material Contrast: Warm Editorial Linen Paper (#f5f1ea)!
+      ctx.drawImage(paperBg, 0, 0);
+      drawDatumCrosshair(84, 74, 14, 'rgba(214,51,108,0.45)');
+      drawDatumCrosshair(W - 84, 74, 14, 'rgba(214,51,108,0.45)');
+
+      const dropT = sc.slamOffsetSec || 1.05;
+      const dropped = lt >= dropT;
+
+      ctx.fillStyle = '#171412';
+      ctx.font = `900 72px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('透明图片 / 动态表情包一键上场', W / 2, 126);
+
+      // Left: REAL 2x captured Upload Panel (native crisp wide aspect 1856x436 -> 840x200) + tactile GIF Drop Stage below!
+      const lx = 100, ly = 204, lw = 840;
+      drawFramedCapture(IMGS.upload, lx, ly, lw, 204, 20, 'rgba(23,20,18,0.16)', 0.22);
+
+      // Tactile Editorial Drop Target Card directly underneath
+      const boxY = ly + 232;
+      const boxH = 394;
+      ctx.save();
+      ctx.fillStyle = '#fffdf9';
+      ctx.strokeStyle = dropped ? '#18a974' : '#d6336c';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash(dropped ? [] : [14, 10]);
+      ctx.shadowColor = 'rgba(23,20,18,0.12)';
+      ctx.shadowBlur = 32;
+      ctx.shadowOffsetY = 14;
+      ctx.beginPath(); ctx.roundRect(lx, boxY, lw, boxH, 24); ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = dropped ? '#18a974' : '#d6336c';
+      ctx.font = `800 32px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(dropped ? '✓ 动图原生逐帧装载完成 · 四端同步' : '拖入任意透明 PNG / 动态 GIF 表情包', lx + lw / 2, boxY + 66);
+
+      // Animated custom GIF sticker physically gliding into the dropzone slot (Q9!)
+      const glideP = easeOutQuart(clamp(lt / dropT, 0, 1));
+      const snapBounce = dropped ? springOvershoot((lt - dropT) / 0.35) : 1;
+      const dropSlotX = lx + lw / 2;
+      const dropSlotY = boxY + 210;
+      const stickerX = lerp(-120, dropSlotX, glideP);
+      const stickerY = lerp(240, dropSlotY, glideP);
+      drawCustomGifSticker(stickerX, stickerY, gt, 1.32 * (0.85 + 0.15 * snapBounce));
+
+      ['透明 PNG', '原生逐帧 GIF', '自定义 MP3 配音'].forEach((tag, i) => {
+        ctx.fillStyle = 'rgba(23,20,18,0.06)';
+        ctx.beginPath(); ctx.roundRect(lx + 72 + i * 240, boxY + 320, 216, 48, 12); ctx.fill();
+        ctx.fillStyle = '#332d29';
+        ctx.font = `700 24px ${FONT}`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tag, lx + 180 + i * 240, boxY + 344);
+      });
+      ctx.restore();
+
+      // Right: Live multi-app showcase where the uploaded GIF immediately hunts red dots!
+      const rx = 1000, ry = 216, rw = 810, rh = 620;
+      ctx.save();
+      ctx.fillStyle = '#181a20';
+      ctx.shadowColor = 'rgba(23,20,18,0.22)';
+      ctx.shadowBlur = 42;
+      ctx.shadowOffsetY = 20;
+      ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 26); ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 34px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('自定义 GIF 实时清点效果', rx + 38, ry + 66);
+
+      const zapTimes = [dur * 0.32, dur * 0.52, dur * 0.72];
+      const rows = [
+        { app: '微信 · 吸猫群', n: 5, col: '#07c160' },
+        { app: '小红书 · 互动消息', n: 8, col: '#ff2442' },
+        { app: '钉钉 · 未读通知', n: 3, col: '#2563eb' }
+      ];
+      rows.forEach((row, i) => {
+        const y = ry + 132 + i * 148;
+        const zDt = lt - zapTimes[i];
+        ctx.fillStyle = '#242731';
+        ctx.beginPath(); ctx.roundRect(rx + 36, y, rw - 72, 118, 18); ctx.fill();
+
+        ctx.fillStyle = row.col;
+        ctx.beginPath(); ctx.arc(rx + 84, y + 59, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `800 32px ${FONT}`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(row.app, rx + 124, y + 59);
+
+        const bx = rx + rw - 88;
+        const by = y + 59;
+        if (zDt < 0) drawRedDot(bx, by, row.n, 22, 1 + Math.sin(gt * 6 + i) * 0.08);
+        else drawShatter(bx, by, zDt, 11 + i, '#fb7299');
+      });
+
+      if (dropped) {
+        const idx = lt < dur * 0.46 ? 0 : lt < dur * 0.66 ? 1 : 2;
+        const ty = ry + 191 + idx * 148;
+        const py = ry + 191 + Math.max(0, idx - 1) * 148;
+        const mp = easeOutCubic(clamp((lt - (zapTimes[idx] - 0.42)) / 0.34, 0, 1));
+        const gx = rx + 485;
+        const gy = lerp(py, ty, mp);
+        const zDt = lt - zapTimes[idx];
+
+        if (zDt >= -0.04 && zDt < 0.26) {
+          ctx.strokeStyle = '#fb7299'; ctx.lineWidth = 16; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(gx + 54, gy); ctx.lineTo(rx + rw - 92, ty); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.stroke();
+        }
+        drawCustomGifSticker(gx, gy, gt, 0.96);
+        if (zDt >= 0 && zDt < 0.55) {
+          drawVarietyCaption('BIU BIU!', gx, gy - 78, 38, '#fb7299', -0.05, springOvershoot(zDt / 0.2));
+        }
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SHOT 5 — CROSS-PLATFORM + MULTI-ROUND SCROLL RADAR & TRAFFIC-LIGHT SHIELD
+    // =========================================================================
+    function renderShot5(lt, dur, gt) {
+      drawDarkStudio('#38bdf8', 960, 460, 0.16);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `900 72px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('全平台通杀 · 桌面多轮滚轮追击', W / 2, 128);
+
+      const cols = [
+        {
+          title: '浏览器全网扩展',
+          keycap: 'Alt + Shift + R',
+          accent: '#fb7299',
+          line1: 'Chrome · Edge · Arc · Brave',
+          line2: '微信网页 · 小红书 · B站 · GitHub',
+          visual: 'web'
+        },
+        {
+          title: 'macOS 原生浮层',
+          keycap: '⌘ + Shift + K',
+          accent: '#38bdf8',
+          line1: 'ScreenCaptureKit 视觉识别',
+          line2: '自动避开红绿灯 · 多轮上下滚轮清零',
+          visual: 'macos'
+        },
+        {
+          title: 'Win / Mac 桌面端',
+          keycap: 'Ctrl + Shift + K',
+          accent: '#18a974',
+          line1: 'Electron 跨平台透明置顶画布',
+          line2: '覆盖微信 · 钉钉 · QQ · 按 ESC 急停',
+          visual: 'electron'
+        }
+      ];
+
+      cols.forEach((c, i) => {
+        const ep = springOvershoot((lt - i * 0.14) / 0.5);
+        const cx = 104 + i * 586;
+        const cy = 204 + (1 - ep) * 58;
+        const cw = 540, ch = 665;
+
+        ctx.save();
+        ctx.fillStyle = '#181a21';
+        ctx.strokeStyle = hexToRgba(c.accent, 0.45);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 26); ctx.fill(); ctx.stroke();
+
+        // Tactile Mini-Visual Window Inside Top Half of Card (NOT empty bullet text!)
+        const vx = cx + 32, vy = cy + 32, vw = cw - 64, vh = 278;
+        ctx.fillStyle = '#101218';
+        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(vx, vy, vw, vh, 16); ctx.fill(); ctx.stroke();
+
+        if (c.visual === 'macos') {
+          // Traffic lights WITH GREEN SAFETY SHIELD!
+          ['#ff5f56', '#ffbd2e', '#27c93f'].forEach((col, ti) => {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(vx + 28 + ti * 22, vy + 28, 7, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.strokeStyle = '#18a974'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(vx + 14, vy + 12, 74, 32, 10); ctx.stroke();
+          ctx.fillStyle = '#6ee7b7'; ctx.font = `800 18px ${FONT}`; ctx.textAlign = 'left';
+          ctx.fillText('防误触保护 ✓', vx + 100, vy + 34);
+
+          // Animated bi-directional UP / DOWN scroll radar bar!
+          const sweepY = vy + 74 + (0.5 - 0.5 * Math.cos(gt * 2.6)) * 168;
+          ctx.fillStyle = 'rgba(56,189,248,0.18)';
+          ctx.fillRect(vx + 22, sweepY - 18, vw - 44, 36);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(vx + 22, sweepY); ctx.lineTo(vx + vw - 22, sweepY); ctx.stroke();
+
+          ctx.fillStyle = '#e0f2fe'; ctx.font = `800 24px ${FONT}`; ctx.textAlign = 'center';
+          ctx.fillText(Math.sin(gt * 2.6) > 0 ? '↓ 向下多轮滚轮扫荡' : '↑ 向上多轮追击未读', vx + vw / 2, vy + 165);
+        } else if (c.visual === 'web') {
+          // Browser tabs + vanishing red dots
+          ['小红书', '微博', 'B站', 'GitHub'].forEach((tb, ti) => {
+            const tx = vx + 20 + ti * 112;
+            ctx.fillStyle = '#1c1f29';
+            ctx.beginPath(); ctx.roundRect(tx, vy + 22, 102, 42, 10); ctx.fill();
+            ctx.fillStyle = '#e2e8f0'; ctx.font = `700 18px ${FONT}`; ctx.textAlign = 'center';
+            ctx.fillText(tb, tx + 51, vy + 49);
+            const cleared = ((gt * 1.4 + ti * 0.5) % 3) > 1.3;
+            if (!cleared) drawRedDot(tx + 92, vy + 26, ti + 1, 11, 1);
+          });
+          ctx.fillStyle = '#fda4af'; ctx.font = `800 26px ${FONT}`; ctx.textAlign = 'center';
+          ctx.fillText('DOM 雷达 · 任意网页一键清零', vx + vw / 2, vy + 178);
+        } else {
+          // Desktop app pills + tactile ESC physical keycap!
+          ['微信', '钉钉', 'QQ', '飞书'].forEach((ap, ai) => {
+            const ax = vx + 24 + ai * 110;
+            ctx.fillStyle = '#1c1f29';
+            ctx.beginPath(); ctx.roundRect(ax, vy + 36, 96, 56, 14); ctx.fill();
+            ctx.fillStyle = '#f8fafc'; ctx.font = `800 24px ${FONT}`; ctx.textAlign = 'center';
+            ctx.fillText(ap, ax + 48, vy + 72);
+          });
+          // Tactile ESC keycap
+          ctx.fillStyle = '#272a36'; ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(vx + vw / 2 - 115, vy + 150, 230, 74, 16); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#6ee7b7'; ctx.font = `900 28px ${MONO}`; ctx.textAlign = 'center';
+          ctx.fillText('ESC 随时急停', vx + vw / 2, vy + 196);
+        }
+
+        // Crisp title, physical keycap, and readable >= 32px descriptions (Q11!)
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `900 42px ${FONT}`;
+        ctx.fillText(c.title, cx + 32, cy + 378);
+
+        ctx.fillStyle = '#101218';
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(cx + 32, cy + 412, 286, 54, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = `800 24px ${MONO}`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.keycap, cx + 56, cy + 440);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = `700 30px ${FONT}`;
+        ctx.fillText(c.line1, cx + 32, cy + 528);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `600 28px ${FONT}`;
+        wrapText(c.line2, cx + 32, cy + 584, cw - 64, 38);
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // SHOT 6 — PRODUCT-LAUNCH GROUP PHOTO FINALE (Q8 + R1 >= 1.5s HOLD!)
+    // =========================================================================
+    function renderShot6(lt, dur, gt) {
+      drawDarkStudio('#18a974', 960, 440, 0.22);
+
+      // Architectural crane-drop settle (scale 1.07 -> 1.0 over first 0.55s, then rock-steady hold!)
+      const dropP = easeOutQuart(clamp(lt / 0.55, 0, 1));
+      const craneScale = lerp(1.07, 1.0, dropP);
+
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(craneScale, craneScale);
+      ctx.translate(-W / 2, -H / 2);
+
+      // Flanking REAL 2x clean app cards swooping in from left & right edges (Q8 group photo!)
+      const flankP = easeOutCubic(clamp(lt / 0.55, 0, 1));
+      ctx.save();
+      ctx.globalAlpha = 0.55 * flankP;
+      ctx.translate(lerp(-220, 175, flankP), 500);
+      ctx.rotate(-0.07);
+      drawFramedCapture(IMGS.clean, -165, -280, 330, 560, 20, '#18a974', 0.4);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = 0.55 * flankP;
+      ctx.translate(lerp(W + 220, W - 175, flankP), 500);
+      ctx.rotate(0.07);
+      drawFramedCapture(IMGS.wechatClean, -165, -280, 330, 560, 20, '#18a974', 0.4);
+      ctx.restore();
+
+      // Giant emerald "0 未读 ✓" medallion
+      const medP = springOvershoot(lt / 0.48);
+      ctx.save();
+      ctx.translate(W / 2, 204);
+      ctx.scale(medP, medP);
+      ctx.fillStyle = 'rgba(24,169,116,0.16)';
+      ctx.strokeStyle = '#18a974';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-220, -56, 440, 112, 56); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = `900 48px ${FONT}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('0 未读红点 ✓', 0, 2);
+      ctx.restore();
+
+      // Hero Wordmark
+      drawVarietyCaption('红点终结者 RedDot Hunter', W / 2, 378, 92, '#fb7299', 0, medP);
+
+      // All 5 cheering characters + Custom GIF Sticker in full product-launch family portrait!
+      const ids = ['usagi', 'doro', 'hakimi', 'capybara', 'nailoong'];
+      ids.forEach((cid, i) => {
+        const cx = W / 2 + (i - 2) * 215;
+        const hop = lt > 0.65 ? Math.abs(Math.sin((gt - 0.65) * 4.5 + i * 0.85)) * 16 : 0;
+        const flyY = lerp(180, 0, easeOutCubic(clamp((lt - i * 0.05) / 0.45, 0, 1)));
+        ctx.save();
+        ctx.translate(cx, 586 + flyY - hop);
+        const s = i === 2 ? 3.3 : 2.6;
+        ctx.scale(s, s);
+        CHARS[cid].draw(ctx, {
+          time: gt,
+          facing: i < 2 ? 1 : i > 2 ? -1 : 1,
+          scaleX: 1,
+          scaleY: 1,
+          action: 'victory',
+          moveKey: CHARS[cid].moves[0].key,
+          actionProgress: 0.5
+        });
+        ctx.restore();
+      });
+
+      // Large, ultra-readable GitHub URL (Q11: >= 44px!)
+      ctx.save();
+      ctx.fillStyle = '#181a21';
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(W / 2 - 510, 742, 1020, 92, 22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 40px ${MONO}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('github.com/cool-boy2024/reddot-hunter', W / 2, 789);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function wrapText(text, x, y, maxW, lh) {
+      let line = '';
+      let cy = y;
+      for (const ch of text) {
+        if (ctx.measureText(line + ch).width > maxW) {
+          ctx.fillText(line, x, cy);
+          line = ch; cy += lh;
+        } else line += ch;
+      }
+      if (line) ctx.fillText(line, x, cy);
+    }
+
+    // =========================================================================
+    // MASTER DETERMINISTIC SEEK: state = f(t)
+    // =========================================================================
+    window.seekToTime = function (t) {
+      if (!TIMELINE) return;
+      const clampedT = clamp(t, 0, TIMELINE.totalDurationSec);
+      let sc = TIMELINE.scenes[TIMELINE.scenes.length - 1];
+      for (const s of TIMELINE.scenes) {
+        if (clampedT >= s.startSec && clampedT < s.endSec) { sc = s; break; }
+      }
+      const lt = clampedT - sc.startSec;
+
+      if (sc.id === 1) renderShot1(lt, sc.durationSec, clampedT, sc);
+      else if (sc.id === 2) renderShot2(lt, sc.durationSec, clampedT, sc);
+      else if (sc.id === 3) renderShot3(lt, sc.durationSec, clampedT);
+      else if (sc.id === 4) renderShot4(lt, sc.durationSec, clampedT, sc);
+      else if (sc.id === 5) renderShot5(lt, sc.durationSec, clampedT);
+      else renderShot6(lt, sc.durationSec, clampedT);
+
+      drawFramelessSubtitle(clampedT, sc, sc.id === 4);
+    };
+
+    // =========================================================================
+    // CLICK-WORTHY 16:9 BILIBILI COVER THUMBNAIL (REAL 2x MULTI-APP CAPTURE!)
+    // =========================================================================
+    window.renderCoverPng = function () {
+      drawDarkStudio('#fb7299', 1200, 500, 0.28);
+
+      // Subtle manga impact rays
+      ctx.save();
+      ctx.strokeStyle = 'rgba(253,224,71,0.13)';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 36; i++) {
+        const a = (Math.PI * 2 * i) / 36;
+        ctx.beginPath();
+        ctx.moveTo(760 + Math.cos(a) * 160, 550 + Math.sin(a) * 160);
+        ctx.lineTo(760 + Math.cos(a) * 1300, 550 + Math.sin(a) * 1300);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Left tilted REAL 2x All-Apps capture (微信 / 小红书 / B站 / 飞书 / GitHub)!
+      ctx.save();
+      ctx.translate(345, 560);
+      ctx.rotate(-0.05);
+      drawFramedCapture(IMGS.multiapp, -265, -425, 530, 850, 24, 'rgba(242,72,72,0.55)', 0.65);
+      ctx.restore();
+
+      drawSonicWaves(690, 520, -0.08, 0.16, '#f59e0b');
+      drawShatter(925, 480, 0.15, 2, '#f59e0b');
+
+      // GIANT HERO HAKIMI (圆头耄耋)
+      ctx.save();
+      ctx.translate(675, 625);
+      ctx.scale(5.6, 5.6);
+      CHARS.hakimi.draw(ctx, { time: 2.3, facing: 1, scaleX: 1.06, scaleY: 0.96, action: 'attack', moveKey: 'hiss', actionProgress: 0.52 });
+      ctx.restore();
+
+      // Sidekick squad bottom-right
+      ['usagi', 'doro', 'capybara', 'nailoong'].forEach((cid, i) => {
+        ctx.save();
+        ctx.translate(1085 + i * 212, 888);
+        ctx.scale(2.2, 2.2);
+        CHARS[cid].draw(ctx, { time: 1.5, facing: -1, scaleX: 1, scaleY: 1, action: 'victory', moveKey: CHARS[cid].moves[0].key, actionProgress: 0.5 });
+        ctx.restore();
+      });
+
+      drawVarietyCaption('哈——!!', 660, 305, 92, '#fde047', -0.09, 1);
+      drawVarietyCaption('全网红点？', 1415, 250, 126, '#f8fafc', -0.02, 1);
+      drawVarietyCaption('一键哈清！', 1415, 422, 140, '#fb7299', -0.015, 1);
+
+      ctx.save();
+      ctx.fillStyle = '#181a21';
+      ctx.strokeStyle = '#18a974';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(1000, 548, 830, 92, 22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = `900 38px ${FONT}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('微信 · 钉钉 · B站 · 浏览器 · 支持动图GIF', 1415, 595);
+      ctx.restore();
+
+      drawRedDot(1255, 722, '99+', 38, 1);
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fde047'; ctx.font = `900 58px ${MONO}`;
+      ctx.fillText('→', 1415, 722);
+      ctx.fillStyle = '#18a974';
+      ctx.beginPath(); ctx.roundRect(1500, 684, 134, 76, 38); ctx.fill();
+      ctx.fillStyle = '#052e16'; ctx.font = `900 44px ${MONO}`;
+      ctx.fillText('0 ✓', 1567, 724);
+      ctx.restore();
+
+      return canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
+    };
+
+    window.__captureFrameJpeg = function (sec) {
+      window.seekToTime(sec);
+      return canvas.toDataURL('image/jpeg', 0.94).replace(/^data:image\/jpeg;base64,/, '');
+    };
+
+    // Dual Gate Init: fonts + timeline + all 2x real captured screenshots!
+    (async function init() {
+      try {
+        await document.fonts.ready;
+        const [tl, multiapp, wechat, wechatClean, bilibili, clean, upload] = await Promise.all([
+          fetch('/data/scenes.json').then((r) => r.json()),
+          loadImg('/captures/cap_drawer_multiapp.png'),
+          loadImg('/captures/cap_drawer_wechat.png'),
+          loadImg('/captures/cap_drawer_wechat_clean.png'),
+          loadImg('/captures/cap_drawer_bilibili.png'),
+          loadImg('/captures/cap_drawer_clean.png'),
+          loadImg('/captures/cap_upload_panel.png')
+        ]);
+        TIMELINE = tl;
+        Object.assign(IMGS, { multiapp, wechat, wechatClean, bilibili, clean, upload });
+        window.seekToTime(0);
+        window.__META__ = { totalDurationSec: tl.totalDurationSec, scenes: tl.scenes.length };
+        window.__READY__ = true;
+      } catch (err) {
+        window.__INIT_ERROR__ = String(err && err.stack || err);
+      }
+    })();
+  })();
+  </script>
+</body>
+</html>
