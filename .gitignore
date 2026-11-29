@@ -2,6 +2,7 @@
 node_modules/
 desktop/macos/RedDotHunter.app/
 desktop/electron/node_modules/
+promo-video/audio/
 promo-video/out/
 promo-video/*.mp4
 promo-video/*.mov

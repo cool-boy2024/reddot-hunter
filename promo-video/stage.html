@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>RedDot Hunter — 1080p 60fps Deterministic Cinema Stage</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #14161b;
+    }
+    #stage {
+      display: block;
+      width: 1920px;
+      height: 1080px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage" width="1920" height="1080"></canvas>
+  <script src="/core/characters.js"></script>
+  <script>
+  (function () {
+    const canvas = document.getElementById('stage');
+    const ctx = canvas.getContext('2d');
+    const W = 1920;
+    const H = 1080;
+    const FONT = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
+    const MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
+    const CHARS = window.RedDotHunterCore.CHARACTERS;
+
+    // 100% deterministic Mulberry32 PRNG (zero Math.random!)
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const easeInOutCubic = (t) => {
+      const x = clamp(t, 0, 1);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+    const springOvershoot = (t) => {
+      const x = clamp(t, 0, 1);
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      return 1 - Math.exp(-7.5 * x) * Math.cos(14 * x);
+    };
+
+    // Real product list rows for Scenes 1 & 2
+    const DEMO_ROWS = [
+      { name: '哔哩哔哩系统通知', preview: '你的稿件已通过审核，快来查看数据吧~', date: '7月6日', color: '#fb7299', init: '官', unread: 1 },
+      { name: '创作激励小助手', preview: '本月创作激励账单已生成，点击查看明细', date: '7月5日', color: '#f59e0b', init: '激', unread: 2 },
+      { name: '葡萄甜心', preview: '恭喜你捕捉到一只来自万能区的宝藏up...', date: '7月2日', color: '#e11d48', init: '葡', unread: 1 },
+      { name: '网络安全基础入门', preview: '[给心心]感谢关注支持~为你准备...', date: '7月2日', color: '#0284c7', init: '安', unread: 1 },
+      { name: '3D建模系统教学', preview: '[tv_点赞]谢谢关注辣!! [tv_鼓掌]...', date: '6月30日', color: '#64748b', init: '3D', unread: 1 },
+      { name: '平面设计简简单单', preview: '既然关注了，以后你就是本up主的...', date: '6月30日', color: '#1d4ed8', init: 'PS', unread: 1 },
+      { name: '枯藤树老师', preview: '没看到这段话，我会替你可惜。它...', date: '6月30日', color: '#854d0e', init: '枯', unread: 1 },
+      { name: '王大飞op', preview: '谢谢你喜欢我的作品！让我知道我...', date: '6月25日', color: '#334155', init: '王', unread: 1 },
+      { name: '读客熊猫君', preview: '热爱学习的你！被我发现了！·关注...', date: '5月15日', color: '#475569', init: '熊', unread: 1 },
+      { name: '魏老师MATH', preview: '学霸你来啦，快学起来吧，让我们...', date: '12月8日', color: '#6366f1', init: '数', unread: 1 },
+      { name: '猫行长', preview: '恭喜你又发现了一个宝藏up主[脸红]', date: '7月15日', color: '#ca8a04', init: '猫', unread: 1 },
+      { name: '哈基米情报局', preview: '圆头耄耋哈气高清合集已更新！', date: '7月2日', color: '#ea580c', init: '哈', unread: 1 },
+      { name: '强迫症治愈联盟', preview: '最后一条未读！干掉它就彻底清爽！', date: '6月10日', color: '#ec4899', init: '治', unread: 1 }
+    ];
+
+    // Pre-generate deterministic shatter shard table (zero per-frame allocations/randomness)
+    function makeShatterSpec(seed, count = 24) {
+      const rand = mulberry32(seed);
+      const colors = ['#f24848', '#fb7299', '#ffd166', '#ffffff', '#f59e0b'];
+      return Array.from({ length: count }, (_, i) => {
+        const ang = (Math.PI * 2 * i) / count + (rand() - 0.5) * 0.4;
+        const spd = 220 + rand() * 520;
+        return {
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 140,
+          size: 7 + rand() * 11,
+          rot0: rand() * Math.PI * 2,
+          vrot: (rand() - 0.5) * 14,
+          color: colors[i % colors.length],
+          isStar: i % 3 === 0
+        };
+      });
+    }
+
+    const SHATTERS = Array.from({ length: 16 }, (_, i) => makeShatterSpec(1000 + i * 97, 26));
+
+    // Pre-generate static subtle dot-grain canvas to eliminate H.264 dark banding!
+    const bgCache = document.createElement('canvas');
+    bgCache.width = W;
+    bgCache.height = H;
+    (function buildBgCache() {
+      const bctx = bgCache.getContext('2d');
+      bctx.fillStyle = '#14161b';
+      bctx.fillRect(0, 0, W, H);
+
+      // Subtle architectural calibration grid (flat editorial craft)
+      bctx.strokeStyle = 'rgba(255, 255, 255, 0.036)';
+      bctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += 80) {
+        bctx.beginPath(); bctx.moveTo(x, 0); bctx.lineTo(x, H); bctx.stroke();
+      }
+      for (let y = 0; y <= H; y += 80) {
+        bctx.beginPath(); bctx.moveTo(0, y); bctx.lineTo(W, y); bctx.stroke();
+      }
+
+      // Deterministic fine film grain (eliminates H.264 color banding cleanly)
+      const rand = mulberry32(424242);
+      bctx.fillStyle = 'rgba(255,255,255,0.018)';
+      for (let i = 0; i < 6500; i++) {
+        bctx.fillRect(Math.floor(rand() * W), Math.floor(rand() * H), 2, 2);
+      }
+    })();
+
+    let TIMELINE = null;
+
+    // =========================================================================
+    // SHARED VISUAL PRIMITIVES (#3 Flat Vector + #15 Variety Captions)
+    // =========================================================================
+    function drawBackground(accentHex, bloomX = 960, bloomY = 480, bloomAlpha = 0.16) {
+      ctx.drawImage(bgCache, 0, 0);
+      // Localized warm radial bloom (never full-screen linear dark gradient!)
+      const g = ctx.createRadialGradient(bloomX, bloomY, 40, bloomX, bloomY, 720);
+      g.addColorStop(0, hexToRgba(accentHex, bloomAlpha));
+      g.addColorStop(1, hexToRgba(accentHex, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function hexToRgba(hex, a) {
+      const h = hex.replace('#', '');
+      const n = parseInt(h, 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+    }
+
+    function drawVarietyCaption(text, x, y, size, fillColor, rot = 0, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+      ctx.font = `900 ${size}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // Thick comic offset shadow
+      ctx.fillStyle = '#0a0b0f';
+      ctx.fillText(text, 6, 8);
+
+      // Outer dark ink border
+      ctx.strokeStyle = '#121318';
+      ctx.lineWidth = Math.max(10, size * 0.22);
+      ctx.strokeText(text, 0, 0);
+
+      // Crisp inner white sticker outline (#15 Variety Captions signature!)
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = Math.max(5, size * 0.11);
+      ctx.strokeText(text, 0, 0);
+
+      // High-saturation solid fill
+      ctx.fillStyle = fillColor;
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    }
+
+    function drawStar(cx, cy, spikes, outerR, innerR) {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      ctx.closePath();
+    }
+
+    function drawAnalyticalShatter(cx, cy, dt, specIdx = 0, accent = '#f59e0b') {
+      if (dt < 0 || dt > 0.72) return;
+      const p = dt / 0.72;
+      const spec = SHATTERS[specIdx % SHATTERS.length];
+
+      // Shockwave rings
+      if (dt < 0.34) {
+        const rp = dt / 0.34;
+        const r = 12 + easeOutCubic(rp) * 115;
+        ctx.save();
+        ctx.globalAlpha = 1 - rp;
+        ctx.strokeStyle = '#f24848';
+        ctx.lineWidth = 8 * (1 - rp * 0.7);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 4 * (1 - rp * 0.7);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.65, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Ballistic shards
+      for (const s of spec) {
+        const px = cx + s.vx * dt * 0.88;
+        const py = cy + s.vy * dt + 0.5 * 980 * dt * dt;
+        const alpha = clamp(1 - p * 1.15, 0, 1);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(s.rot0 + s.vrot * dt);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
+        if (s.isStar) {
+          drawStar(0, 0, 4, s.size, s.size * 0.42);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(-s.size / 2, -s.size / 2, s.size, s.size * 0.72, 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawSonicWaves(fromX, fromY, angle, dt, color = '#f59e0b') {
+      if (dt < 0 || dt > 0.42) return;
+      const p = dt / 0.42;
+      for (let i = 0; i < 4; i++) {
+        const ip = clamp((dt - i * 0.04) / 0.34, 0, 1);
+        if (ip <= 0) continue;
+        const dist = 34 + i * 38 + ip * 110;
+        const rx = fromX + Math.cos(angle) * dist;
+        const ry = fromY + Math.sin(angle) * dist;
+        ctx.save();
+        ctx.globalAlpha = 1 - ip;
+        ctx.strokeStyle = i % 2 === 0 ? color : '#fef08a';
+        ctx.lineWidth = (9 - i * 1.3) * (1 - ip * 0.5);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 28 + ip * 75, angle - 0.72, angle + 0.72);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawClawArcs(x, y, dt) {
+      if (dt < 0 || dt > 0.30) return;
+      const p = dt / 0.30;
+      for (let i = -1; i <= 1; i++) {
+        ctx.save();
+        ctx.translate(x + i * 18, y + i * 14);
+        ctx.rotate(-0.62);
+        ctx.globalAlpha = 1 - p;
+        ctx.fillStyle = i === 0 ? '#ffffff' : '#fbbf24';
+        const half = 56 * Math.min(1, p * 3.5);
+        const thick = 9 * (1 - p * 0.7);
+        ctx.beginPath();
+        ctx.moveTo(-half, 0);
+        ctx.quadraticCurveTo(0, -thick, half, 0);
+        ctx.quadraticCurveTo(0, thick, -half, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawRedBadge(x, y, label, radius = 20, pulse = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(pulse, pulse);
+      const isPill = String(label).length >= 2;
+      const w = isPill ? Math.max(radius * 2.35, String(label).length * 15 + 18) : radius * 2;
+      const h = radius * 2;
+      ctx.fillStyle = '#f24848';
+      ctx.shadowColor = 'rgba(242, 72, 72, 0.55)';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 ${Math.round(radius * 1.1)}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(label), 0, 1);
+      ctx.restore();
+    }
+
+    function drawBilibiliPanel(px, py, pw, ph, scrollOffset, clearedSet, highlightRow = -1, totalCount = 17, pulsePhase = 0) {
+      ctx.save();
+      // Crisp macOS card shell
+      ctx.fillStyle = '#1f2024';
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = 'rgba(0,0,0,0.52)';
+      ctx.shadowBlur = 42;
+      ctx.shadowOffsetY = 18;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 22);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.stroke();
+
+      // Clip interior
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 22);
+      ctx.clip();
+
+      // Top header bar with macOS traffic lights + bilibili logo
+      ctx.fillStyle = '#191a1e';
+      ctx.fillRect(px, py, pw, 62);
+      ['#ff5f56', '#ffbd2e', '#27c93f'].forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px + 26 + i * 20, py + 31, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = '#fb7299';
+      ctx.font = `900 26px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('bilibili', px + 102, py + 32);
+
+      // Drawer header "消息"
+      ctx.fillStyle = '#f1f3f5';
+      ctx.font = `800 30px ${FONT}`;
+      ctx.fillText('消息', px + 28, py + 102);
+
+      // Tabs row
+      const tabY = py + 146;
+      ctx.fillStyle = '#fb7299';
+      ctx.font = `700 20px ${FONT}`;
+      ctx.fillText('聊天列表', px + 28, tabY);
+      if (totalCount > 0) {
+        drawRedBadge(px + 132, tabY - 2, totalCount, 13, 1 + Math.sin(pulsePhase * 5) * 0.05);
+      }
+      ctx.fillStyle = '#8b919a';
+      ctx.fillText('回复我的', px + 178, tabY);
+      ctx.fillText('@我的', px + 292, tabY);
+      ctx.fillText('收到的赞', px + 382, tabY);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px, tabY + 24);
+      ctx.lineTo(px + pw, tabY + 24);
+      ctx.stroke();
+
+      // Scrollable chat list viewport
+      const listTop = tabY + 28;
+      const listH = ph - (listTop - py) - 10;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px + 8, listTop, pw - 16, listH);
+      ctx.clip();
+
+      const rowH = 82;
+      const badgeCoords = [];
+      DEMO_ROWS.forEach((row, idx) => {
+        const ry = listTop + 10 + idx * rowH - scrollOffset;
+        if (ry + rowH < listTop - 20 || ry > listTop + listH + 20) return;
+
+        if (idx === highlightRow) {
+          ctx.fillStyle = 'rgba(251, 114, 153, 0.16)';
+          ctx.beginPath();
+          ctx.roundRect(px + 14, ry, pw - 28, rowH - 8, 12);
+          ctx.fill();
+        } else if (idx === 6) {
+          ctx.fillStyle = '#2b2d33';
+          ctx.beginPath();
+          ctx.roundRect(px + 14, ry, pw - 28, rowH - 8, 12);
+          ctx.fill();
+        }
+
+        // Avatar circle
+        ctx.fillStyle = row.color;
+        ctx.beginPath();
+        ctx.arc(px + 54, ry + 37, 25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `800 18px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(row.init, px + 54, ry + 38);
+
+        // Name & preview
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f1f3f5';
+        ctx.font = `700 20px ${FONT}`;
+        ctx.fillText(row.name, px + 94, ry + 24);
+
+        ctx.fillStyle = '#9aa0a6';
+        ctx.font = `500 16px ${FONT}`;
+        ctx.fillText(row.preview, px + 94, ry + 51);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#6e737b';
+        ctx.font = `500 14px ${FONT}`;
+        ctx.fillText(row.date, px + pw - 28, ry + 22);
+
+        const bx = px + pw - 40;
+        const by = ry + 49;
+        badgeCoords[idx] = { x: bx, y: by };
+
+        if (!clearedSet.has(idx)) {
+          const pScale = 1 + Math.sin(pulsePhase * 6 + idx * 0.7) * 0.08;
+          drawRedBadge(bx, by, row.unread, 14, pScale);
+        }
+      });
+
+      ctx.restore();
+      ctx.restore();
+      ctx.restore();
+      return badgeCoords;
+    }
+
+    function drawTopRail(scene, globalProgress) {
+      // Subtle structural chrome at 22% contrast (anti-AI-slop editorial anchor)
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.font = `700 18px ${MONO}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`REDDOT HUNTER  //  ${scene.code}`, 56, 44);
+
+      ctx.textAlign = 'right';
+      ctx.fillText('1080P · 60FPS · OPEN SOURCE', W - 56, 44);
+
+      // Thin structural progress bar
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(56, 66, W - 112, 2);
+      ctx.fillStyle = scene.accent;
+      ctx.fillRect(56, 66, (W - 112) * clamp(globalProgress, 0, 1), 2);
+      ctx.restore();
+    }
+
+    function drawKineticSubtitle(t, scene) {
+      const active = (scene.phrases || []).find((p) => t >= p.startSec - 0.08 && t <= p.endSec + 0.14);
+      if (!active) return;
+
+      const enterP = easeOutCubic((t - (active.startSec - 0.08)) / 0.18);
+      const exitP = t > active.endSec ? 1 - easeOutCubic((t - active.endSec) / 0.14) : 1;
+      const alpha = clamp(enterP * exitP, 0, 1);
+      const yOffset = (1 - enterP) * 18;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const text = active.subtitle;
+      const hl = active.highlight || '';
+      ctx.font = `800 38px ${FONT}`;
+      const totalW = ctx.measureText(text).width;
+      const padX = 34;
+      const boxW = Math.min(W - 120, totalW + padX * 2);
+      const boxH = 68;
+      const bx = (W - boxW) / 2;
+      const by = H - 108 + yOffset;
+
+      ctx.fillStyle = 'rgba(14, 16, 22, 0.88)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Render with keyword highlight!
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      const startX = W / 2 - totalW / 2;
+      const midY = by + boxH / 2 + 1;
+      const hlIdx = hl ? text.indexOf(hl) : -1;
+
+      if (hlIdx >= 0) {
+        const before = text.slice(0, hlIdx);
+        const after = text.slice(hlIdx + hl.length);
+        const bw = ctx.measureText(before).width;
+        const hw = ctx.measureText(hl).width;
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillText(before, startX, midY);
+        ctx.fillStyle = scene.accent;
+        ctx.fillText(hl, startX + bw, midY);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillText(after, startX + bw + hw, midY);
+      } else {
+        ctx.fillStyle = '#f1f5f9';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, W / 2, midY);
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SCENE 1 — HOOK: OCD RED DOT FLOOD + HAKIMI SMASH-IN!
+    // =========================================================================
+    function renderScene1(localT, dur, globalT) {
+      const hitT = dur * 0.64;
+      const postHit = localT - hitT;
+      const shake = postHit >= 0 && postHit < 0.30 ? Math.sin(postHit * 95) * 14 * (1 - postHit / 0.30) : 0;
+
+      drawBackground(postHit >= 0 ? '#f59e0b' : '#f24848', 1120, 480, postHit >= 0 ? 0.22 : 0.18);
+
+      ctx.save();
+      ctx.translate(shake, shake * 0.6);
+
+      // Left hero: Real Bilibili message list zoomed in with pulsing red dots
+      const panelEnter = easeOutCubic(localT / 0.45);
+      const panelX = lerp(-560, 120, panelEnter);
+      const cleared = new Set();
+      if (postHit >= 0.08) { cleared.add(2); cleared.add(3); cleared.add(4); }
+      drawBilibiliPanel(panelX, 130, 560, 790, 145, cleared, -1, postHit >= 0 ? 0 : 99, globalT);
+
+      // Right side: BEFORE hit -> giant oppressive pulsing "99+" OCD badge; AFTER hit -> Shatter + Hero Title!
+      const centerX = 1280;
+      const centerY = 470;
+
+      if (postHit < 0) {
+        // Floating anxiety mini badges orbiting giant 99+
+        const panicP = clamp(localT / hitT, 0, 1);
+        for (let i = 0; i < 8; i++) {
+          const ang = i * (Math.PI / 4) + localT * 0.9;
+          const dist = 215 + Math.sin(localT * 4 + i) * 18;
+          const bx = centerX + Math.cos(ang) * dist;
+          const by = centerY + Math.sin(ang) * dist * 0.68;
+          drawRedBadge(bx, by, i % 2 === 0 ? '1' : '99+', 22, 1 + Math.sin(localT * 8 + i) * 0.12);
+        }
+
+        const heartbeat = 1 + Math.pow(Math.abs(Math.sin(localT * 5.2)), 4) * 0.16;
+        drawRedBadge(centerX, centerY, '99+', 86, heartbeat * (0.6 + 0.4 * easeOutCubic(localT / 0.35)));
+
+        drawVarietyCaption('强迫症瞬间犯了!!', centerX, 235, 70, '#ff6b7a', -0.03, springOvershoot(localT / 0.5));
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `700 32px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('满屏红点一个一个点？太折磨了！', centerX, 745);
+      } else {
+        // SMASH IMPACT! Shatter 99+ + reveal Hero Product Title!
+        drawAnalyticalShatter(centerX, centerY, postHit, 0, '#f59e0b');
+        drawSonicWaves(centerX - 240, centerY + 10, -0.05, postHit, '#f59e0b');
+
+        // Manga speed lines radiating from impact
+        if (postHit < 0.48) {
+          ctx.save();
+          ctx.globalAlpha = (1 - postHit / 0.48) * 0.35;
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3;
+          for (let i = 0; i < 24; i++) {
+            const a = (Math.PI * 2 * i) / 24;
+            ctx.beginPath();
+            ctx.moveTo(centerX + Math.cos(a) * 140, centerY + Math.sin(a) * 140);
+            ctx.lineTo(centerX + Math.cos(a) * 760, centerY + Math.sin(a) * 760);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        const titleP = springOvershoot((postHit - 0.1) / 0.55);
+        drawVarietyCaption('红点终结者', centerX + 125, 390, 94, '#fb7299', -0.015, titleP);
+        ctx.save();
+        ctx.globalAlpha = easeOutCubic((postHit - 0.18) / 0.35);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `800 42px ${MONO}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('RedDot Hunter', centerX + 125, 492);
+        ctx.fillStyle = '#fde047';
+        ctx.font = `800 32px ${FONT}`;
+        ctx.fillText('召唤哈基米破屏出击 · 一键全平台清零！', centerX + 125, 566);
+        ctx.restore();
+      }
+
+      // Hakimi dramatic leap-in from OUTSIDE screen edge right before hitT!
+      const leapStart = hitT - 0.34;
+      if (localT >= leapStart) {
+        const lp = clamp((localT - leapStart) / 0.34, 0, 1);
+        const hx = lp < 1 ? lerp(-140, 860, easeOutCubic(lp)) : 860 + Math.sin((localT - hitT) * 6) * 6;
+        const hy = lp < 1 ? lerp(260, 505, lp) - Math.sin(lp * Math.PI) * 180 : 505;
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.scale(3.45, 3.45);
+        CHARS.hakimi.draw(ctx, {
+          time: globalT,
+          facing: 1,
+          scaleX: lp < 1 ? 1.15 : 1.0,
+          scaleY: lp < 1 ? 0.88 : 1.0,
+          action: postHit >= 0 && postHit < 0.65 ? 'attack' : 'dash',
+          moveKey: 'hiss',
+          actionProgress: clamp(postHit / 0.55, 0, 1)
+        });
+        ctx.restore();
+
+        if (postHit >= 0 && postHit < 1.3) {
+          drawVarietyCaption('哈——!!', hx - 12, hy - 165, 62, '#fde047', -0.08, springOvershoot(postHit / 0.25));
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SCENE 2 — LIVE BI-DIRECTIONAL AUTO HUNT (UP + VISIBLE + DOWN -> 0!)
+    // =========================================================================
+    function renderScene2(localT, dur, globalT) {
+      drawBackground('#f59e0b', 620, 520, 0.18);
+
+      // 10 deterministic targets spanning: visible (2,3,4,5) -> scroll UP (1,0) -> scroll DOWN (6,8,10,12)!
+      const order = [2, 3, 4, 5, 1, 0, 6, 8, 10, 12];
+      const moves = ['hiss', 'claw', 'pounce'];
+      const slotDur = (dur - 0.9) / order.length;
+
+      const activeStep = Math.floor(clamp((localT - 0.35) / slotDur, -1, order.length));
+      const cleared = new Set();
+      for (let i = 0; i < Math.min(order.length, activeStep); i++) {
+        cleared.add(order[i]);
+      }
+      // Also clear intermediate rows seamlessly as scroll passes
+      if (activeStep >= 7) cleared.add(7);
+      if (activeStep >= 8) cleared.add(9);
+      if (activeStep >= 9) cleared.add(11);
+
+      const stepLocalT = localT - (0.35 + activeStep * slotDur);
+      const impacted = activeStep >= 0 && activeStep < order.length && stepLocalT > slotDur * 0.45;
+      if (impacted) cleared.add(order[activeStep]);
+
+      // Smooth bi-directional scroll curve: starts middle (150) -> climbs UP to 0 (steps 4-5) -> sweeps DOWN to 460 (steps 6-9)!
+      let scrollTarget = 150;
+      if (activeStep >= 4 && activeStep <= 5) {
+        scrollTarget = lerp(150, 0, easeInOutCubic((localT - (0.35 + 3.8 * slotDur)) / (slotDur * 1.1)));
+      } else if (activeStep >= 6) {
+        scrollTarget = lerp(0, 440, easeInOutCubic((localT - (0.35 + 5.8 * slotDur)) / (slotDur * 3.6)));
+      }
+
+      const remaining = Math.max(0, 13 - cleared.size);
+      const phaseBadge =
+        remaining === 0
+          ? '✓ 上下双向追击完成 · 彻底清零'
+          : activeStep >= 4 && activeStep <= 5
+          ? '↑ 侦测上方隐藏未读 · 向上滚轮追击！'
+          : activeStep >= 6
+          ? '↓ 向下滚轮扫荡 · 直到清零！'
+          : '🎯 锁定当前屏未读 · 哈气三连招！';
+
+      // Left: Bilibili Message Drawer
+      const panelX = 135;
+      const panelY = 128;
+      const badgeCoords = drawBilibiliPanel(panelX, panelY, 610, 800, scrollTarget, cleared, activeStep >= 0 && activeStep < order.length ? order[activeStep] : -1, remaining, globalT);
+
+      // Right: Live Editorial Telemetry & Big Counter (19 -> 0)
+      const rightX = 835;
+      ctx.save();
+
+      // Phase pill
+      ctx.fillStyle = remaining === 0 ? 'rgba(52, 211, 153, 0.16)' : 'rgba(245, 158, 11, 0.16)';
+      ctx.strokeStyle = remaining === 0 ? '#34d399' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(rightX, 136, 940, 62, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = remaining === 0 ? '#6ee7b7' : '#fde68a';
+      ctx.font = `800 28px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(phaseBadge, rightX + 26, 168);
+
+      // Giant numeric counter card
+      ctx.fillStyle = '#1b1d23';
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(rightX, 224, 430, 290, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `700 24px ${FONT}`;
+      ctx.fillText('实时未读红点计数', rightX + 34, 272);
+
+      ctx.fillStyle = remaining === 0 ? '#34d399' : '#f24848';
+      ctx.font = `900 144px ${MONO}`;
+      ctx.fillText(String(remaining), rightX + 34, 392);
+
+      ctx.fillStyle = remaining === 0 ? '#6ee7b7' : '#cbd5e1';
+      ctx.font = `700 26px ${FONT}`;
+      ctx.fillText(remaining === 0 ? '强迫症已彻底治愈 ✓' : `已连清 ${13 - remaining} 个未读`, rightX + 34, 480);
+
+      // Move checklist card (3 Hakimi moves lighting up on-beat!)
+      const activeMoveKey = moves[Math.max(0, activeStep) % 3];
+      ctx.fillStyle = '#1b1d23';
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath();
+      ctx.roundRect(rightX + 460, 224, 480, 290, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 26px ${FONT}`;
+      ctx.fillText('哈基米 · 三连击招式轮换', rightX + 492, 272);
+
+      const moveRows = [
+        { k: 'hiss', t: '01  究极哈气音波', d: '飞机耳正圆头 · 扇形冲击波' },
+        { k: 'claw', t: '02  无影猫猫连环爪', d: '高速三道爪痕 · 瞬切红点' },
+        { k: 'pounce', t: '03  战神飞扑压顶', d: '蓄力抛物线重击 · 42ms 顿帧' }
+      ];
+      moveRows.forEach((mr, i) => {
+        const isAct = remaining > 0 && activeMoveKey === mr.k;
+        const my = 312 + i * 64;
+        ctx.fillStyle = isAct ? 'rgba(245, 158, 11, 0.18)' : 'rgba(255,255,255,0.03)';
+        ctx.strokeStyle = isAct ? '#f59e0b' : 'rgba(255,255,255,0.07)';
+        ctx.lineWidth = isAct ? 2 : 1;
+        ctx.beginPath();
+        ctx.roundRect(rightX + 486, my, 428, 52, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isAct ? '#fde047' : '#e2e8f0';
+        ctx.font = `800 21px ${FONT}`;
+        ctx.fillText(mr.t, rightX + 504, my + 20);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `500 15px ${FONT}`;
+        ctx.fillText(mr.d, rightX + 504, my + 40);
+      });
+
+      // Bottom bi-directional radar diagram card
+      ctx.fillStyle = '#1b1d23';
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(rightX, 540, 940, 388, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 32px ${FONT}`;
+      ctx.fillText('全向双向滚动侦测引擎', rightX + 36, 598);
+
+      const stages = [
+        { num: 'STEP 01', title: '扫荡当前视口', desc: '按最顺滑路径连击击碎可见未读', active: activeStep < 4 },
+        { num: 'STEP 02', title: '自动向上滚轮追击', desc: '绝不漏掉藏在顶部的历史未读红点', active: activeStep >= 4 && activeStep <= 5 },
+        { num: 'STEP 03', title: '向下扫荡直到 0', desc: '列表指纹防死循环，清零后自动收工', active: activeStep >= 6 }
+      ];
+      stages.forEach((st, i) => {
+        const sx = rightX + 36 + i * 296;
+        const sy = 640;
+        ctx.fillStyle = st.active ? 'rgba(251, 114, 153, 0.14)' : '#14161b';
+        ctx.strokeStyle = st.active ? '#fb7299' : 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = st.active ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.roundRect(sx, sy, 276, 244, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = st.active ? '#fb7299' : '#64748b';
+        ctx.font = `800 17px ${MONO}`;
+        ctx.fillText(st.num, sx + 22, sy + 42);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `800 25px ${FONT}`;
+        ctx.fillText(st.title, sx + 22, sy + 94);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `500 20px ${FONT}`;
+        wrapText(st.desc, sx + 22, sy + 142, 232, 30);
+      });
+      ctx.restore();
+
+      // Animate Hakimi actively leaping across the Bilibili list rows and shattering badges!
+      if (activeStep >= 0 && activeStep < order.length) {
+        const targetRow = order[activeStep];
+        const pt = badgeCoords[targetRow] || { x: panelX + 568, y: 460 };
+        const prevRow = activeStep > 0 ? order[activeStep - 1] : targetRow;
+        const prevPt = badgeCoords[prevRow] || { x: panelX - 60, y: 300 };
+
+        const jumpP = clamp(stepLocalT / (slotDur * 0.38), 0, 1);
+        const ax = lerp(prevPt.x - 115, pt.x - 115, easeOutCubic(jumpP));
+        const ay = lerp(prevPt.y, pt.y, easeOutCubic(jumpP)) - Math.sin(jumpP * Math.PI) * 58;
+        const atkDt = stepLocalT - slotDur * 0.42;
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.scale(2.35, 2.35);
+        CHARS.hakimi.draw(ctx, {
+          time: globalT,
+          facing: 1,
+          scaleX: atkDt >= 0 && atkDt < 0.25 ? 1.15 : 1,
+          scaleY: atkDt >= 0 && atkDt < 0.25 ? 0.88 : 1,
+          action: atkDt >= 0 ? 'attack' : 'dash',
+          moveKey: activeMoveKey,
+          actionProgress: clamp(atkDt / (slotDur * 0.48), 0, 1)
+        });
+        ctx.restore();
+
+        if (atkDt >= 0) {
+          if (activeMoveKey === 'hiss') drawSonicWaves(ax + 38, ay - 6, 0, atkDt, '#f59e0b');
+          else if (activeMoveKey === 'claw') drawClawArcs(pt.x, pt.y, atkDt);
+          drawAnalyticalShatter(pt.x, pt.y, atkDt, activeStep, '#f59e0b');
+          drawVarietyCaption(`${activeStep + 1}连清!`, pt.x + 28, pt.y - 54, 34, '#fde047', -0.05, springOvershoot(atkDt / 0.2));
+        }
+      } else if (remaining === 0) {
+        // Smug victory pose!
+        ctx.save();
+        ctx.translate(panelX + 340, 480);
+        ctx.scale(3.1, 3.1);
+        CHARS.hakimi.draw(ctx, { time: globalT, facing: 1, scaleX: 1, scaleY: 1, action: 'victory', moveKey: 'hiss', actionProgress: 0 });
+        ctx.restore();
+        drawVarietyCaption('全部清零!!', panelX + 340, 320, 56, '#34d399', -0.03, 1);
+      }
+    }
+
+    // =========================================================================
+    // SCENE 3 — FIVE VIRAL CHARACTERS + KICHIKU VOICE PACK SHOWCASE
+    // =========================================================================
+    function renderScene3(localT, dur, globalT) {
+      drawBackground('#facc15', 960, 460, 0.16);
+
+      const headerP = easeOutCubic(localT / 0.4);
+      ctx.save();
+      ctx.globalAlpha = headerP;
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `900 66px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('五大顶流热梗角色 · 内置鬼畜配音包', W / 2, 148);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `600 28px ${FONT}`;
+      ctx.fillText('20 条内置角色专属语音 + 五声音阶递增音效 · 支持导入自定义 MP3 / WAV', W / 2, 206);
+      ctx.restore();
+
+      const roster = [
+        { id: 'hakimi', name: '哈基米', sub: '飞机耳正圆头', line: '「哈——!! 曼波!」', move: 'hiss', accent: '#f59e0b' },
+        { id: 'usagi', name: '乌萨奇', sub: '讨伐棒战力天花板', line: '「呀哈!! 乌啦啦!」', move: 'yaha_smash', accent: '#facc15' },
+        { id: 'doro', name: 'Doro', sub: '粉色暴走四脚兽', line: '「物理超度! 欧润吉!」', move: 'blaster', accent: '#f472b6' },
+        { id: 'capybara', name: '卡皮巴拉', sub: '头顶橘子情绪稳定', line: '「南无水豚 · 爱谁谁」', move: 'orange_drop', accent: '#34d399' },
+        { id: 'nailoong', name: '奶龙', sub: '捧腹大笑显眼包', line: '「我是奶龙! 齁齁齁!」', move: 'laugh_wave', accent: '#fbbf24' }
+      ];
+
+      const spotIdx = Math.floor(clamp((localT - 0.35) / ((dur - 0.8) / 5), 0, 4));
+      const cardW = 332;
+      const gap = 26;
+      const totalRowW = roster.length * cardW + (roster.length - 1) * gap;
+      const startX = (W - totalRowW) / 2;
+
+      roster.forEach((r, i) => {
+        const enter = springOvershoot((localT - i * 0.08) / 0.45);
+        const isSpot = i === spotIdx;
+        const cx = startX + i * (cardW + gap);
+        const cy = 262 + (1 - enter) * 65 - (isSpot ? 18 : 0);
+
+        ctx.save();
+        ctx.fillStyle = isSpot ? '#22252e' : '#191b21';
+        ctx.strokeStyle = isSpot ? r.accent : 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = isSpot ? 3.5 : 1.5;
+        ctx.shadowColor = isSpot ? hexToRgba(r.accent, 0.3) : 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = isSpot ? 32 : 16;
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, cardW, 470, 24);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.stroke();
+
+        // Spotlight index
+        ctx.fillStyle = isSpot ? r.accent : '#64748b';
+        ctx.font = `800 16px ${MONO}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(`0${i + 1}`, cx + 22, cy + 36);
+
+        // Live articulated character vector rig!
+        ctx.save();
+        ctx.translate(cx + cardW / 2, cy + 185);
+        const chScale = isSpot ? 3.15 : 2.65;
+        ctx.scale(chScale, chScale);
+        CHARS[r.id].draw(ctx, {
+          time: globalT + i * 0.7,
+          facing: 1,
+          scaleX: 1,
+          scaleY: 1,
+          action: isSpot ? 'attack' : 'idle',
+          moveKey: r.move,
+          actionProgress: (globalT * 1.8) % 1
+        });
+        ctx.restore();
+
+        // Name, tagline & kichiku voice quote
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `900 34px ${FONT}`;
+        ctx.fillText(r.name, cx + cardW / 2, cy + 324);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `600 20px ${FONT}`;
+        ctx.fillText(r.sub, cx + cardW / 2, cy + 362);
+
+        // Comic quote pill
+        ctx.fillStyle = hexToRgba(r.accent, isSpot ? 0.22 : 0.1);
+        ctx.beginPath();
+        ctx.roundRect(cx + 22, cy + 392, cardW - 44, 50, 14);
+        ctx.fill();
+        ctx.fillStyle = isSpot ? '#fef08a' : r.accent;
+        ctx.font = `800 21px ${FONT}`;
+        ctx.fillText(r.line, cx + cardW / 2, cy + 418);
+        ctx.restore();
+      });
+
+      // Bottom Live Kichiku Audio Spectrum Visualizer Strip
+      const waveY = 790;
+      ctx.save();
+      ctx.fillStyle = '#1b1d24';
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(220, waveY, 1480, 128, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = `800 26px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`🔊 正在播放鬼畜配音：${roster[spotIdx].name} · ${roster[spotIdx].line}`, 264, waveY + 46);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `600 20px ${FONT}`;
+      ctx.fillText('支持切换：鬼畜配音 + 音效 / 仅纯音效 / 导入自定义 .mp3 .wav 音频包', 264, waveY + 88);
+
+      // Deterministic animated equalizer bars synced to 120 BPM
+      for (let b = 0; b < 32; b++) {
+        const energy = 0.25 + 0.75 * Math.abs(Math.sin(globalT * 10 + b * 0.55) * Math.cos(globalT * 5.2 - b * 0.2));
+        const bh = 16 + energy * 64;
+        ctx.fillStyle = b % 3 === 0 ? roster[spotIdx].accent : '#fb7299';
+        ctx.beginPath();
+        ctx.roundRect(1140 + b * 16, waveY + 64 - bh / 2, 9, bh, 4);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SCENE 4 — CUSTOM PNG / ANIMATED GIF CHARACTER UPLOAD
+    // =========================================================================
+    function renderScene4(localT, dur, globalT) {
+      drawBackground('#f472b6', 960, 500, 0.16);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `900 66px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('自定义图片 / 动态 GIF 角色一键上传', W / 2, 152);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `600 28px ${FONT}`;
+      ctx.fillText('透明 PNG · 表情包 · 动态 GIF 原生逐帧流畅播放，四端持久化保存', W / 2, 210);
+
+      // Left Dropzone Card
+      const dropX = 165;
+      const dropY = 278;
+      const dropped = localT > 1.05;
+      ctx.save();
+      ctx.fillStyle = '#1b1d24';
+      ctx.strokeStyle = dropped ? '#34d399' : '#fb7299';
+      ctx.lineWidth = 3;
+      ctx.setLineDash(dropped ? [] : [14, 10]);
+      ctx.beginPath();
+      ctx.roundRect(dropX, dropY, 640, 610, 26);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = dropped ? '#34d399' : '#fda4af';
+      ctx.font = `800 26px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(dropped ? '✓ 动态 GIF 已装载并同步至全平台！' : '拖入任意 PNG / WebP / 动态 GIF', dropX + 320, dropY + 76);
+
+      // Animated custom pet GIF card gliding into the dropzone!
+      const glideP = easeOutCubic(clamp(localT / 0.95, 0, 1));
+      const cardCX = lerp(dropX - 240, dropX + 320, glideP);
+      const cardCY = lerp(dropY + 120, dropY + 320, glideP);
+      drawCustomGifSticker(cardCX, cardCY, globalT, 1.45);
+
+      // Format chips
+      ['PNG 透明底', 'GIF 逐帧动图', 'MP3 自定义配音'].forEach((tag, i) => {
+        ctx.fillStyle = 'rgba(255,255,255,0.07)';
+        ctx.beginPath();
+        ctx.roundRect(dropX + 55 + i * 182, dropY + 518, 166, 46, 12);
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = `700 18px ${FONT}`;
+        ctx.fillText(tag, dropX + 138 + i * 182, dropY + 542);
+      });
+      ctx.restore();
+
+      // Center transformation arrow
+      ctx.save();
+      ctx.fillStyle = '#f472b6';
+      ctx.font = `900 54px ${MONO}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('→', 872, 580);
+      ctx.restore();
+
+      // Right Live Preview Stage: Custom GIF character shooting lasers at red dots!
+      const stageX = 940;
+      const stageY = 278;
+      ctx.save();
+      ctx.fillStyle = '#1f2024';
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(stageX, stageY, 815, 610, 26);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 28px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('实机渲染效果 · 同步动图精灵层', stageX + 36, stageY + 62);
+
+      // 3 live target rows getting zapped evenly across the scene!
+      const zapTimes = [dur * 0.26, dur * 0.50, dur * 0.74];
+      ['我家猫主子群', '表情包斗图大赛', '摸鱼日报推送'].forEach((title, i) => {
+        const ry = stageY + 135 + i * 136;
+        const zDt = localT - zapTimes[i];
+        ctx.fillStyle = '#272930';
+        ctx.beginPath();
+        ctx.roundRect(stageX + 36, ry, 743, 104, 16);
+        ctx.fill();
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = `700 26px ${FONT}`;
+        ctx.fillText(title, stageX + 74, ry + 54);
+
+        const bx = stageX + 724;
+        const by = ry + 52;
+        if (zDt < 0) {
+          drawRedBadge(bx, by, i + 1, 20, 1 + Math.sin(globalT * 6 + i) * 0.08);
+        } else {
+          drawAnalyticalShatter(bx, by, zDt, 10 + i, '#f472b6');
+        }
+      });
+
+      // Custom GIF sticker flying & firing laser bolts at each row!
+      if (dropped) {
+        const activeZap = localT < dur * 0.42 ? 0 : localT < dur * 0.66 ? 1 : 2;
+        const targetY = stageY + 187 + activeZap * 136;
+        const prevY = stageY + 187 + Math.max(0, activeZap - 1) * 136;
+        const moveP = easeOutCubic(clamp((localT - (zapTimes[activeZap] - 0.45)) / 0.35, 0, 1));
+        const gx = stageX + 465;
+        const gy = lerp(prevY, targetY, moveP);
+        const zDt = localT - zapTimes[activeZap];
+
+        if (zDt >= -0.05 && zDt < 0.25) {
+          ctx.save();
+          ctx.strokeStyle = '#f472b6';
+          ctx.lineWidth = 14;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(gx + 54, gy);
+          ctx.lineTo(stageX + 720, targetY);
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          ctx.restore();
+        }
+        drawCustomGifSticker(gx, gy, globalT, 0.92);
+        if (zDt >= 0 && zDt < 0.5) {
+          drawVarietyCaption('BIU BIU!', gx, gy - 72, 34, '#f9a8d4', -0.06, springOvershoot(zDt / 0.2));
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawCustomGifSticker(cx, cy, t, scale = 1) {
+      // Animated cute pixel-cat GIF sticker frames (4 distinct frames cycling at 8fps to illustrate native GIF animation!)
+      const frame = Math.floor(t * 8) % 4;
+      const bounceY = [0, -8, -3, 4][frame];
+      ctx.save();
+      ctx.translate(cx, cy + bounceY);
+      ctx.scale(scale, scale);
+
+      // Sticker white border card
+      ctx.fillStyle = '#242733';
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(-62, -62, 124, 124, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cute animated shiba/cat meme face inside GIF frame
+      ctx.fillStyle = '#fcd34d';
+      ctx.beginPath();
+      ctx.arc(0, 4, 38, 0, Math.PI * 2);
+      ctx.fill();
+      // Ears
+      ctx.beginPath();
+      ctx.moveTo(-30, -14); ctx.lineTo(-22, -44); ctx.lineTo(-6, -24); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(30, -14); ctx.lineTo(22, -44); ctx.lineTo(6, -24); ctx.fill();
+      // Sunglasses dropping/glinting across GIF frames!
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.roundRect(-28, -8 + (frame % 2) * 2, 24, 14, 4);
+      ctx.roundRect(4, -8 + (frame % 2) * 2, 24, 14, 4);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-24 + frame * 4, -5, 6, 4);
+      ctx.fillRect(8 + frame * 4, -5, 6, 4);
+      // Cheeky mouth
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 14, 10, 0.1, Math.PI - 0.1);
+      ctx.stroke();
+
+      // Tiny "GIF" live badge in corner
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.roundRect(16, -54, 40, 22, 6);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 13px ${MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('GIF', 36, -42);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SCENE 5 — CROSS-PLATFORM MATRIX & MULTI-ROUND DESKTOP SCROLL HUNT
+    // =========================================================================
+    function renderScene5(localT, dur, globalT) {
+      drawBackground('#38bdf8', 960, 460, 0.16);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `900 66px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('全平台通杀 · 网页 & 桌面客户端全覆盖', W / 2, 152);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `600 28px ${FONT}`;
+      ctx.fillText('一套共享 Core 引擎驱动三端 · 桌面端多轮上下自动滚轮追击直到清零', W / 2, 210);
+
+      const cards = [
+        {
+          tag: 'WEB EXTENSION · MV3',
+          title: '浏览器通用插件',
+          accent: '#fb7299',
+          shortcut: 'Alt + Shift + R',
+          bullets: [
+            '支持 Chrome / Edge / Arc / Brave',
+            'B站网页版 / 微博 / 小红书 / GitHub',
+            'DOM 全向雷达 · 上下滚动自动清点',
+            '扩展弹窗直传 GIF 角色 & 鬼畜音频'
+          ]
+        },
+        {
+          tag: 'MACOS NATIVE · SWIFT',
+          title: 'macOS 原生透明浮层',
+          accent: '#38bdf8',
+          shortcut: '⌘ + Shift + K',
+          bullets: [
+            'ScreenCaptureKit 毫秒级红点视觉识别',
+            '智能过滤 macOS 红黄绿关闭按钮',
+            '多轮自动上下滚轮追击直到 0 未读',
+            '通杀 B站 Mac 客户端 / 微信 / 钉钉'
+          ]
+        },
+        {
+          tag: 'WINDOWS / MAC / LINUX',
+          title: 'Electron 跨平台桌面端',
+          accent: '#34d399',
+          shortcut: 'Ctrl + Shift + K',
+          bullets: [
+            '全局透明点击穿透置顶画布',
+            '列表指纹防死循环 · 到顶到底自动停',
+            '系统托盘一键上传 GIF & 语音包',
+            '内置 ESC 随时急停安全保护'
+          ]
+        }
+      ];
+
+      cards.forEach((c, i) => {
+        const p = springOvershoot((localT - i * 0.14) / 0.5);
+        const cx = 112 + i * 578;
+        const cy = 278 + (1 - p) * 65;
+
+        ctx.save();
+        ctx.fillStyle = '#1b1d24';
+        ctx.strokeStyle = hexToRgba(c.accent, 0.55);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, 540, 560, 24);
+        ctx.fill();
+        ctx.stroke();
+
+        // Top accent bar (thin tasteful pill, NOT thick left border card!)
+        ctx.fillStyle = hexToRgba(c.accent, 0.16);
+        ctx.beginPath();
+        ctx.roundRect(cx + 28, cy + 28, 250, 36, 10);
+        ctx.fill();
+        ctx.fillStyle = c.accent;
+        ctx.font = `800 16px ${MONO}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(c.tag, cx + 44, cy + 52);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `900 38px ${FONT}`;
+        ctx.fillText(c.title, cx + 28, cy + 124);
+
+        // Shortcut pill (generous width so Ctrl + Shift + K fits cleanly)
+        ctx.fillStyle = '#12141a';
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(cx + 28, cy + 154, 260, 44, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = `800 20px ${MONO}`;
+        ctx.textBaseline = 'middle';
+        ctx.fillText(c.shortcut, cx + 48, cy + 176);
+
+        // Bullets
+        c.bullets.forEach((b, bi) => {
+          const by = cy + 252 + bi * 68;
+          ctx.fillStyle = c.accent;
+          ctx.beginPath();
+          ctx.arc(cx + 38, by - 6, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = `600 22px ${FONT}`;
+          ctx.fillText(b, cx + 58, by);
+        });
+        ctx.restore();
+      });
+
+      // Bottom safety strip
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(380, 868, 1160, 62, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = `800 24px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('安全守护：自动跳过窗口红绿灯关闭键 · 列表到顶/到底自动停止 · 随时按 ESC 一键急停', W / 2, 906);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // SCENE 6 — OPEN SOURCE FINALE & CLEAN HERO HOLD
+    // =========================================================================
+    function renderScene6(localT, dur, globalT) {
+      drawBackground('#34d399', 960, 460, 0.20);
+
+      const enter = springOvershoot(localT / 0.55);
+
+      // Emerald 0-unread medallion
+      ctx.save();
+      ctx.translate(W / 2, 260);
+      ctx.scale(enter, enter);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.14)';
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-195, -56, 390, 112, 56);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = `900 46px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0 未读红点 ✓', 0, 2);
+      ctx.restore();
+
+      // Big Hero Title
+      drawVarietyCaption('红点终结者 RedDot Hunter', W / 2, 430, 88, '#fb7299', 0, enter);
+
+      // All 5 cheering characters lined up harmoniously!
+      const ids = ['usagi', 'doro', 'hakimi', 'capybara', 'nailoong'];
+      ids.forEach((cid, i) => {
+        const cx = W / 2 + (i - 2) * 235;
+        const hop = Math.abs(Math.sin(globalT * 5 + i * 0.9)) * 18;
+        ctx.save();
+        ctx.translate(cx, 625 - hop);
+        ctx.scale(i === 2 ? 3.2 : 2.55, i === 2 ? 3.2 : 2.55);
+        CHARS[cid].draw(ctx, {
+          time: globalT,
+          facing: i < 2 ? 1 : i > 2 ? -1 : 1,
+          scaleX: 1,
+          scaleY: 1,
+          action: 'victory',
+          moveKey: CHARS[cid].moves[0].key,
+          actionProgress: 0.5
+        });
+        ctx.restore();
+      });
+
+      // GitHub Open-Source CTA bar
+      ctx.save();
+      ctx.fillStyle = '#1b1d24';
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 460, 775, 920, 84, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `800 32px ${MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('github.com/cool-boy2024/reddot-hunter', W / 2, 818);
+      ctx.restore();
+    }
+
+    function wrapText(text, x, y, maxW, lineH) {
+      let line = '';
+      let cy = y;
+      for (const ch of text) {
+        if (ctx.measureText(line + ch).width > maxW) {
+          ctx.fillText(line, x, cy);
+          line = ch;
+          cy += lineH;
+        } else {
+          line += ch;
+        }
+      }
+      if (line) ctx.fillText(line, x, cy);
+    }
+
+    // =========================================================================
+    // MASTER DETERMINISTIC FRAME EVALUATOR: state = f(t)
+    // =========================================================================
+    window.seekToTime = function (t) {
+      if (!TIMELINE) return;
+      const total = TIMELINE.totalDurationSec;
+      const clampedT = clamp(t, 0, total);
+      const scenes = TIMELINE.scenes;
+      let sc = scenes[scenes.length - 1];
+      for (const s of scenes) {
+        if (clampedT >= s.startSec && clampedT < s.endSec) {
+          sc = s;
+          break;
+        }
+      }
+      const localT = clampedT - sc.startSec;
+
+      if (sc.id === 1) renderScene1(localT, sc.durationSec, clampedT);
+      else if (sc.id === 2) renderScene2(localT, sc.durationSec, clampedT);
+      else if (sc.id === 3) renderScene3(localT, sc.durationSec, clampedT);
+      else if (sc.id === 4) renderScene4(localT, sc.durationSec, clampedT);
+      else if (sc.id === 5) renderScene5(localT, sc.durationSec, clampedT);
+      else renderScene6(localT, sc.durationSec, clampedT);
+
+      drawTopRail(sc, clampedT / total);
+      drawKineticSubtitle(clampedT, sc);
+    };
+
+    // =========================================================================
+    // CLICK-WORTHY 16:9 BILIBILI COVER THUMBNAIL RENDERER
+    // =========================================================================
+    window.renderCoverPng = function () {
+      drawBackground('#fb7299', 1240, 520, 0.28);
+
+      // Manga burst speed lines in background
+      ctx.save();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.14)';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 36; i++) {
+        const a = (Math.PI * 2 * i) / 36;
+        ctx.beginPath();
+        ctx.moveTo(860 + Math.cos(a) * 160, 560 + Math.sin(a) * 160);
+        ctx.lineTo(860 + Math.cos(a) * 1250, 560 + Math.sin(a) * 1250);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Left tilted real Bilibili message list covered in red dots!
+      ctx.save();
+      ctx.translate(360, 560);
+      ctx.rotate(-0.045);
+      drawBilibiliPanel(-300, -430, 560, 840, 140, new Set(), 2, 99, 1.2);
+      ctx.restore();
+
+      // Shattered 99+ explosion right at center!
+      drawSonicWaves(690, 520, -0.1, 0.16, '#f59e0b');
+      drawAnalyticalShatter(920, 480, 0.15, 2, '#f59e0b');
+
+      // GIANT HERO HAKIMI (圆头耄耋) front & center-left!
+      ctx.save();
+      ctx.translate(680, 620);
+      ctx.scale(5.6, 5.6);
+      CHARS.hakimi.draw(ctx, {
+        time: 2.3,
+        facing: 1,
+        scaleX: 1.06,
+        scaleY: 0.96,
+        action: 'attack',
+        moveKey: 'hiss',
+        actionProgress: 0.52
+      });
+      ctx.restore();
+
+      // Mini sidekick cameos bottom-right
+      ['usagi', 'doro', 'capybara', 'nailoong'].forEach((cid, i) => {
+        ctx.save();
+        ctx.translate(1090 + i * 210, 885);
+        ctx.scale(2.2, 2.2);
+        CHARS[cid].draw(ctx, { time: 1.5, facing: -1, scaleX: 1, scaleY: 1, action: 'victory', moveKey: CHARS[cid].moves[0].key, actionProgress: 0.5 });
+        ctx.restore();
+      });
+
+      // Right Giant High-Contrast Variety Captions (readable even on tiny Bilibili mobile cards!)
+      drawVarietyCaption('哈——!!', 670, 310, 92, '#fde047', -0.09, 1);
+      drawVarietyCaption('满屏红点？', 1410, 260, 124, '#f8fafc', -0.02, 1);
+      drawVarietyCaption('一键哈清！', 1410, 430, 138, '#fb7299', -0.015, 1);
+
+      // Feature pill strip
+      ctx.save();
+      ctx.fillStyle = '#181a22';
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(1015, 560, 790, 92, 22);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = `900 40px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('开源免费 · 全平台 · GIF / 鬼畜配音', 1410, 608);
+      ctx.restore();
+
+      // 99+ -> 0 badge contrast (centered vertically!)
+      drawRedBadge(1250, 725, '99+', 38, 1);
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fde047';
+      ctx.font = `900 58px ${MONO}`;
+      ctx.fillText('→', 1410, 725);
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.roundRect(1495, 687, 134, 76, 38);
+      ctx.fill();
+      ctx.fillStyle = '#052e16';
+      ctx.font = `900 44px ${MONO}`;
+      ctx.fillText('0 ✓', 1562, 727);
+      ctx.restore();
+
+      return canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
+    };
+
+    window.__captureFrameJpeg = function (sec) {
+      window.seekToTime(sec);
+      return canvas.toDataURL('image/jpeg', 0.94).replace(/^data:image\/jpeg;base64,/, '');
+    };
+
+    // Dual Gate Initialization: wait for fonts + scenes.json
+    (async function init() {
+      try {
+        await document.fonts.ready;
+        const res = await fetch('/data/scenes.json');
+        TIMELINE = await res.json();
+        window.seekToTime(0);
+        window.__META__ = { totalDurationSec: TIMELINE.totalDurationSec, scenes: TIMELINE.scenes.length };
+        window.__READY__ = true;
+      } catch (err) {
+        window.__INIT_ERROR__ = String(err && err.stack || err);
+      }
+    })();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+{
+  "fps": 60,
+  "width": 1920,
+  "height": 1080,
+  "bpm": 120.0,
+  "totalDurationSec": 70.774,
+  "scenes": [
+    {
+      "id": 1,
+      "code": "01 // HOOK",
+      "title": "强迫症噩梦：满屏未读小红点",
+      "accent": "#fb7299",
+      "startSec": 0.0,
+      "endSec": 9.983,
+      "durationSec": 9.983,
+      "phrases": [
+        {
+          "key": "s01_p00",
+          "subtitle": "满屏未读小红点，强迫症瞬间血压拉满？",
+          "highlight": "满屏未读小红点",
+          "startSec": 0.45,
+          "endSec": 5.675,
+          "durationSec": 5.225
+        },
+        {
+          "key": "s01_p01",
+          "subtitle": "别再手点了！召唤哈基米破屏出击！",
+          "highlight": "哈基米破屏出击",
+          "startSec": 5.815,
+          "endSec": 9.133,
+          "durationSec": 3.319
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "code": "02 // AUTO HUNT",
+      "title": "智能上下滚动追击 · 连招清零",
+      "accent": "#f59e0b",
+      "startSec": 9.983,
+      "endSec": 24.463,
+      "durationSec": 14.48,
+      "phrases": [
+        {
+          "key": "s02_p00",
+          "subtitle": "自动侦测 当前屏 + 上方 + 下方 全部隐藏未读",
+          "highlight": "上方 + 下方",
+          "startSec": 10.233,
+          "endSec": 16.298,
+          "durationSec": 6.064
+        },
+        {
+          "key": "s02_p01",
+          "subtitle": "哈气音波 · 无影猫爪 · 双向滚动追击直接清零！",
+          "highlight": "双向滚动追击",
+          "startSec": 16.448,
+          "endSec": 23.713,
+          "durationSec": 7.265
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "code": "03 // ROSTER & VOICE",
+      "title": "五大热梗角色 + 鬼畜配音音频包",
+      "accent": "#facc15",
+      "startSec": 24.463,
+      "endSec": 36.841,
+      "durationSec": 12.378,
+      "phrases": [
+        {
+          "key": "s03_p00",
+          "subtitle": "五大热梗角色齐聚：哈基米 / 乌萨奇 / Doro / 卡皮巴拉 / 奶龙",
+          "highlight": "五大热梗角色",
+          "startSec": 24.713,
+          "endSec": 30.818,
+          "durationSec": 6.105
+        },
+        {
+          "key": "s03_p01",
+          "subtitle": "内置鬼畜配音包 + 五声音阶连击音效 · 支持导入音频",
+          "highlight": "内置鬼畜配音包",
+          "startSec": 30.958,
+          "endSec": 36.041,
+          "durationSec": 5.083
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "code": "04 // CUSTOM GIF",
+      "title": "自定义图片 / 动态 GIF 角色上传",
+      "accent": "#f472b6",
+      "startSec": 36.841,
+      "endSec": 47.172,
+      "durationSec": 10.33,
+      "phrases": [
+        {
+          "key": "s04_p00",
+          "subtitle": "拖入任意 PNG / 动态 GIF，一秒化身专属清点战神",
+          "highlight": "PNG / 动态 GIF",
+          "startSec": 37.091,
+          "endSec": 42.5,
+          "durationSec": 5.409
+        },
+        {
+          "key": "s04_p01",
+          "subtitle": "动图原生逐帧流畅播放 · 四端本地持久化保存",
+          "highlight": "原生逐帧流畅播放",
+          "startSec": 42.62,
+          "endSec": 46.542,
+          "durationSec": 3.922
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "code": "05 // CROSS-PLATFORM",
+      "title": "全平台覆盖 · 桌面端多轮滚轮追击",
+      "accent": "#38bdf8",
+      "startSec": 47.172,
+      "endSec": 62.285,
+      "durationSec": 15.113,
+      "phrases": [
+        {
+          "key": "s05_p00",
+          "subtitle": "Chrome 扩展 + macOS 原生浮层 + Electron 跨平台桌面端",
+          "highlight": "macOS + Electron 桌面端",
+          "startSec": 47.422,
+          "endSec": 54.791,
+          "durationSec": 7.369
+        },
+        {
+          "key": "s05_p01",
+          "subtitle": "防误触红绿灯 · 多轮上下自动滚轮直到清零 · ESC 急停",
+          "highlight": "多轮上下自动滚轮",
+          "startSec": 54.931,
+          "endSec": 61.585,
+          "durationSec": 6.654
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "code": "06 // OPEN SOURCE",
+      "title": "完全开源免费 · 强迫症彻底治愈",
+      "accent": "#34d399",
+      "startSec": 62.285,
+      "endSec": 70.774,
+      "durationSec": 8.49,
+      "phrases": [
+        {
+          "key": "s06_p00",
+          "subtitle": "GitHub 开源免费 · 点赞三连，一键治愈你的红点强迫症！",
+          "highlight": "GitHub 开源免费",
+          "startSec": 62.535,
+          "endSec": 68.974,
+          "durationSec": 6.439
+        }
+      ]
+    }
+  ]
+}
