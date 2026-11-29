@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>RedDot Hunter Electron Overlay</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      background: transparent !important;
+      overflow: hidden;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <script src="./reddot-hunter.bundle.js"></script>
+  <script>
+    (function () {
+      const core = window.RedDotHunterCore;
+      const engine = new core.RedDotHunterEngine({ characterId: 'hakimi', soundEnabled: true });
+
+      window.RDHElectron.onSyncConfig((cfg) => {
+        if (!cfg) return;
+        if (Array.isArray(cfg.customCharacters)) core.setCustomCharacters(cfg.customCharacters);
+        if (cfg.customVoices) engine.loadCustomVoices(cfg.customVoices);
+        if (cfg.voiceMode) engine.setVoiceMode(cfg.voiceMode);
+        if (cfg.currentCharacter) engine.setCharacter(cfg.currentCharacter);
+      });
+
+      window.RDHElectron.onAnnounce(({ title, subtext, speech }) => {
+        engine.announceDesktopPhase(title, subtext, speech);
+      });
+
+      window.RDHElectron.onPreviewVoice(({ charId, slot }) => {
+        engine.sound.previewVoice(charId, slot || 'attack');
+      });
+
+      window.RDHElectron.onAbort(() => engine.abort());
+
+      window.RDHElectron.onHuntBatch(async (payload) => {
+        engine.setCharacter(payload.characterId || 'hakimi');
+        const res = await engine.huntScreenBatch(payload.dots || [], {
+          startCombo: payload.startCombo || 0,
+          phaseLabel: payload.phaseLabel || '桌面清点中',
+          speech: payload.speech || '',
+          finish: !!payload.finish,
+          onImpact(pt) {
+            window.RDHElectron.clickAt(pt.clickX, pt.clickY);
+          }
+        });
+        window.RDHElectron.batchDone(res.combo || payload.startCombo || 0);
+      });
+
+      window.RDHElectron.onFinishHunt(async ({ totalCleared }) => {
+        await engine.finishDesktopHunt(totalCleared || 0);
+        window.RDHElectron.batchDone(totalCleared || 0);
+      });
+    })();
+  </script>
+</body>
+</html>

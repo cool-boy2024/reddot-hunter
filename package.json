@@ -1,0 +1,11 @@
+{
+  "name": "reddot-hunter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "红点终结者 RedDot Hunter — 全平台强迫症小红点动画清除插件（浏览器扩展 + macOS 原生浮层 + Electron 跨平台桌面端）",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "demo": "node scripts/serve-demo.mjs",
+    "build:macos": "bash desktop/macos/build.sh"
+  }
+}

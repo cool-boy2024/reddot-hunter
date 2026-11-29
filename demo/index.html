@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>红点终结者 RedDot Hunter — 强迫症一键动画清红点</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell" data-rdh-scene="bilibili">
+    <!-- Left Navigation Rail -->
+    <aside class="nav-rail" aria-label="主导航">
+      <div class="traffic-lights" data-rdh-ignore="true">
+        <span class="tl tl-red"></span>
+        <span class="tl tl-yellow"></span>
+        <span class="tl tl-green"></span>
+      </div>
+
+      <nav class="nav-top">
+        <button class="nav-btn" title="首页">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+          <span>首页</span>
+        </button>
+        <button class="nav-btn" title="精选">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01z"/></svg>
+          <span>精选</span>
+        </button>
+        <button class="nav-btn" title="动态">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          <span>动态</span>
+        </button>
+        <button class="nav-btn active" title="我的">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="3"/><path d="M9 3l3 3 3-3"/></svg>
+          <span>我的</span>
+        </button>
+      </nav>
+
+      <div class="nav-bottom">
+        <div class="user-avatar">UP</div>
+        <button class="nav-icon-btn" title="投稿">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+        </button>
+        <button class="nav-icon-btn active-msg" title="消息中心" data-rdh-click-target="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          <span class="red-badge sidebar-badge" id="sidebar-total-badge" data-rdh-badge="true" data-rdh-aggregate="true">17</span>
+        </button>
+        <button class="nav-icon-btn" title="主题">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <button class="nav-icon-btn" title="设置">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="brand-row">
+          <span class="bili-logo">bilibili</span>
+          <span class="scene-pill" id="scene-badge">实时交互体验</span>
+        </div>
+        <div class="scene-tabs" data-rdh-ignore="true">
+          <button class="scene-tab active" data-scene="bilibili">B站消息列表</button>
+          <button class="scene-tab" data-scene="wechat">微信 / 办公风</button>
+        </div>
+      </header>
+
+      <div class="content-split">
+        <!-- Message List Drawer -->
+        <section class="message-drawer" id="message-drawer">
+          <div class="drawer-header">
+            <h1 id="drawer-title">消息</h1>
+            <div class="scroll-hint" id="scroll-radar-pill">上方 2 · 当前屏 13 · 下方 4</div>
+          </div>
+
+          <div class="drawer-tabs">
+            <button class="tab-item active" data-rdh-click-target="true">
+              <span>聊天列表</span>
+              <span class="red-badge tab-badge" id="tab-total-badge" data-rdh-badge="true" data-rdh-aggregate="true">17</span>
+            </button>
+            <button class="tab-item" data-rdh-click-target="true">
+              <span>回复我的</span>
+              <span class="red-badge tab-badge" id="tab-reply-badge" data-rdh-badge="true">2</span>
+            </button>
+            <button class="tab-item" data-rdh-click-target="true">
+              <span>@我的</span>
+              <span class="red-badge tab-badge" id="tab-at-badge" data-rdh-badge="true">1</span>
+            </button>
+            <button class="tab-item" data-rdh-click-target="true">
+              <span>收到的赞</span>
+            </button>
+          </div>
+
+          <div class="chat-list" id="chat-list" role="list"></div>
+        </section>
+
+        <!-- Right Control Studio -->
+        <section class="control-studio" data-rdh-ignore="true">
+          <div class="studio-hero">
+            <div>
+              <div class="studio-eyebrow">全平台强迫症清点工具</div>
+              <h2 class="studio-title">红点终结者 <span>RedDot Hunter</span></h2>
+              <p class="studio-desc">
+                角色从屏幕外破屏跃入，自动侦测<strong>当前屏 + 上方隐藏 + 下方隐藏</strong>的全部未读红点，智能双向滚动追击并用招牌连招与鬼畜配音击碎！
+              </p>
+            </div>
+            <div class="live-counter-card">
+              <div class="counter-label">当前未读红点</div>
+              <div class="counter-value" id="hud-unread-num">19</div>
+              <div class="counter-sub" id="hud-unread-breakdown">列表 17 · 标签 2</div>
+            </div>
+          </div>
+
+          <!-- Primary Action Row -->
+          <div class="action-bar">
+            <button class="btn-primary" id="btn-launch-hunt">
+              <span class="btn-icon" id="btn-char-emoji">🐱</span>
+              <span>召唤 <strong id="btn-char-name">哈基米</strong> 一键全清！</span>
+              <kbd>Alt+Shift+R</kbd>
+            </button>
+            <button class="btn-secondary" id="btn-reset-dots">重置全部红点</button>
+            <button class="btn-secondary" id="btn-add-dots">+5 随机红点</button>
+          </div>
+
+          <!-- Character Roster + Custom Image/GIF Upload -->
+          <div class="panel-block">
+            <div class="block-header">
+              <h3>选择出战角色</h3>
+              <div class="toggles-row">
+                <select class="select-chip" id="sel-voice-mode" title="音效与配音模式">
+                  <option value="kichiku" selected>🔊 鬼畜配音 + 音效</option>
+                  <option value="sfx">✨ 仅程序化音效</option>
+                  <option value="mute">🔇 静音模式</option>
+                </select>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="chk-turbo" />
+                  <span>1.7x 狂暴速清</span>
+                </label>
+                <button class="btn-chip-accent" id="btn-open-upload">+ 上传图片 / GIF 角色</button>
+              </div>
+            </div>
+            <div class="character-grid" id="character-grid"></div>
+          </div>
+
+          <!-- Custom Character & Voice Pack Drawer (Collapsible) -->
+          <div class="panel-block upload-panel hidden" id="upload-panel">
+            <div class="block-header">
+              <h3>自定义角色（PNG / JPG / WebP / 动态 GIF）与鬼畜配音包</h3>
+              <button class="btn-mini" id="btn-close-upload">收起</button>
+            </div>
+            <div class="upload-grid">
+              <label class="dropzone" id="char-dropzone">
+                <input type="file" id="inp-char-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                <img id="upload-preview-img" class="upload-preview hidden" alt="角色预览" />
+                <div id="upload-placeholder">
+                  <div class="dz-title">点击选择或拖入角色图片 / GIF</div>
+                  <div class="dz-sub">支持透明 PNG、动图 GIF（逐帧原生流畅播放）</div>
+                </div>
+              </label>
+              <div class="upload-fields">
+                <div class="field-row">
+                  <label>角色名称</label>
+                  <input type="text" id="inp-char-name" placeholder="例如：我家猫猫 / 坤坤 / 自定义萌宠" maxlength="12" />
+                </div>
+                <div class="field-row">
+                  <label>攻击特效</label>
+                  <select id="inp-char-style">
+                    <option value="hiss">哈气音波 + 猫爪斩击</option>
+                    <option value="blaster">高能激光连射</option>
+                    <option value="smash">重锤砸点 + 旋风连打</option>
+                    <option value="zen">佛系光环净化</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <label>出击台词</label>
+                  <input type="text" id="inp-char-callout" placeholder="例如：哈——!! 红点受死！" maxlength="16" />
+                </div>
+                <div class="field-actions">
+                  <button class="btn-primary btn-sm" id="btn-save-custom-char">保存并立即选用</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Signature Moves + Voice Pack Studio -->
+          <div class="panel-block">
+            <div class="block-header">
+              <h3>招牌技能预览 &amp; 鬼畜配音包</h3>
+              <div class="voice-tools">
+                <button class="btn-mini" id="btn-preview-voice">▶ 试听当前角色语音</button>
+                <label class="btn-mini upload-voice-label">
+                  🎙️ 导入攻击配音 (.mp3/.wav)
+                  <input type="file" id="inp-voice-attack" accept="audio/*" hidden />
+                </label>
+                <label class="btn-mini upload-voice-label">
+                  🏆 导入胜利配音
+                  <input type="file" id="inp-voice-victory" accept="audio/*" hidden />
+                </label>
+                <button class="btn-mini hidden" id="btn-clear-custom-voice">恢复内置语音</button>
+              </div>
+            </div>
+            <div class="hint-text" id="selected-char-tagline" style="margin-bottom: 10px; display: block;"></div>
+            <div class="moves-row" id="moves-row"></div>
+          </div>
+
+          <!-- Cross-Platform Architecture Status -->
+          <div class="panel-block platform-block">
+            <div class="block-header">
+              <h3>全平台支持</h3>
+            </div>
+            <div class="platform-grid">
+              <div class="platform-card">
+                <div class="plat-title">浏览器通用扩展 (MV3)</div>
+                <div class="plat-path">extension/</div>
+                <p>Chrome / Edge / Arc / Brave 一键安装，支持自定义 GIF 角色与鬼畜配音包，通杀全网页红点。</p>
+              </div>
+              <div class="platform-card">
+                <div class="plat-title">macOS 原生桌面浮层</div>
+                <div class="plat-path">desktop/macos/</div>
+                <p>Swift + ScreenCaptureKit 全屏点击穿透浮层，支持多轮上下自动滚轮追击直到清零（B站客户端 / 微信）。</p>
+              </div>
+              <div class="platform-card">
+                <div class="plat-title">Win / Mac Electron 桌面端</div>
+                <div class="plat-path">desktop/electron/</div>
+                <p>跨平台透明置顶浮层 + 多轮双向滚轮追击 + 自定义 GIF/语音导入 + 全局快捷键 ⌘/Ctrl+Shift+K。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Core Engine Scripts -->
+  <script src="../core/voice-packs.js"></script>
+  <script src="../core/audio.js"></script>
+  <script src="../core/particles.js"></script>
+  <script src="../core/characters.js"></script>
+  <script src="../core/detector.js"></script>
+  <script src="../core/engine.js"></script>
+  <script src="./demo.js"></script>
+</body>
+</html>

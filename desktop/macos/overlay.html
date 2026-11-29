@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>RedDot Hunter macOS Overlay</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      background: transparent !important;
+      overflow: hidden;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <script src="./reddot-hunter.bundle.js"></script>
+  <script>
+    (function () {
+      const core = window.RedDotHunterCore;
+      const engine = new core.RedDotHunterEngine({ characterId: 'hakimi', soundEnabled: true });
+
+      function postNative(payload) {
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeBridge) {
+          window.webkit.messageHandlers.nativeBridge.postMessage(payload);
+        }
+      }
+
+      window.RDHDesktop = {
+        syncConfig(cfg) {
+          if (!cfg) return;
+          if (Array.isArray(cfg.customCharacters)) {
+            core.setCustomCharacters(cfg.customCharacters);
+          }
+          if (cfg.customVoices && typeof cfg.customVoices === 'object') {
+            engine.loadCustomVoices(cfg.customVoices);
+          }
+          if (cfg.voiceMode) engine.setVoiceMode(cfg.voiceMode);
+          if (cfg.currentCharacter) engine.setCharacter(cfg.currentCharacter);
+        },
+        setCharacter(id) {
+          engine.setCharacter(id);
+        },
+        previewVoice(charId, slot) {
+          engine.sound.previewVoice(charId, slot || 'attack');
+        },
+        announcePhase(title, subtext, speech) {
+          engine.announceDesktopPhase(title, subtext, speech);
+        },
+        abort() {
+          engine.abort();
+        },
+        async huntBatch(dots, characterId, startCombo, phaseLabel, speech, finish) {
+          engine.setCharacter(characterId || 'hakimi');
+          const res = await engine.huntScreenBatch(dots || [], {
+            startCombo: startCombo || 0,
+            phaseLabel: phaseLabel || '桌面清点中',
+            speech: speech || '',
+            finish: !!finish,
+            onImpact(pt) {
+              postNative({ action: 'click', clickX: pt.clickX, clickY: pt.clickY });
+            }
+          });
+          postNative({ action: 'batchDone', combo: res.combo || startCombo || 0, aborted: !!res.aborted });
+        },
+        async finishHunt(totalCleared) {
+          await engine.finishDesktopHunt(totalCleared || 0);
+          postNative({ action: 'batchDone', combo: totalCleared || 0 });
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

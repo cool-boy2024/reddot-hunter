@@ -1,0 +1,13 @@
+{
+  "name": "reddot-hunter-desktop",
+  "version": "1.0.0",
+  "description": "红点终结者 RedDot Hunter — 跨平台透明桌面浮层（支持 Windows / macOS / Linux，通杀 B站桌面端 / 微信 / QQ / 钉钉 / 飞书）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>红点终结者 RedDot Hunter</title>
+  <link rel="stylesheet" href="./popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <header class="header">
+      <div>
+        <div class="title">红点终结者</div>
+        <div class="subtitle">RedDot Hunter · 全网强迫症克星</div>
+      </div>
+      <div class="radar-pill" id="radar-count">扫描中...</div>
+    </header>
+
+    <div class="radar-detail" id="radar-detail">正在侦测当前页面未读红点...</div>
+
+    <button class="launch-btn" id="btn-hunt">
+      <span id="btn-emoji">🐱</span>
+      <span id="btn-label">召唤哈基米 一键清点！</span>
+    </button>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">选择出战角色</div>
+        <label class="mini-upload-btn" title="上传透明 PNG / 动图 GIF 作为出战角色">
+          + 上传 PNG / GIF
+          <input type="file" id="inp-popup-char" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+        </label>
+      </div>
+      <div class="char-list" id="char-list"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">鬼畜配音包 &amp; 音效</div>
+        <label class="mini-upload-btn" title="给当前角色导入自定义 mp3/wav 攻击配音">
+          🎙️ 导入配音
+          <input type="file" id="inp-popup-voice" accept="audio/*" hidden />
+        </label>
+      </div>
+      <div class="pref-row">
+        <span>配音模式</span>
+        <select class="select-sm" id="opt-voice-mode">
+          <option value="kichiku">鬼畜配音 + 音效</option>
+          <option value="sfx">仅纯音效</option>
+          <option value="mute">静音</option>
+        </select>
+      </div>
+      <div class="pref-row">
+        <span>清除方式</span>
+        <div class="seg-control">
+          <button class="seg-btn active" data-mode="real">真实点击已读</button>
+          <button class="seg-btn" data-mode="visual">仅视觉消灭</button>
+        </div>
+      </div>
+      <label class="switch-row">
+        <span>1.7x 狂暴速清</span>
+        <input type="checkbox" id="opt-turbo" />
+      </label>
+      <label class="switch-row">
+        <span>页面右下角显示快捷召唤球</span>
+        <input type="checkbox" id="opt-fab" />
+      </label>
+    </section>
+
+    <footer class="footer">
+      <span>快捷键 <kbd>Alt+Shift+R</kbd></span>
+      <span>按 <kbd>ESC</kbd> 随时急停</span>
+    </footer>
+  </div>
+
+  <script src="./popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "红点终结者 RedDot Hunter — 哈基米一键清红点",
+  "version": "1.0.0",
+  "description": "强迫症福音！召唤哈基米(圆头耄耋)、乌萨奇、Doro、卡皮巴拉、奶龙破屏跃入，双向滚动追击并击碎全网页未读小红点。",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "红点终结者 RedDot Hunter",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["reddot-hunter.bundle.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "launch-hunt": {
+      "suggested_key": {
+        "default": "Alt+Shift+R",
+        "mac": "Alt+Shift+R"
+      },
+      "description": "召唤当前角色一键清除页面未读小红点"
+    }
+  }
+}
